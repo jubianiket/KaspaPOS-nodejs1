@@ -38,6 +38,7 @@ import {
 import { format } from 'date-fns';
 import { TableCard } from '@/components/pos/table-card';
 import { PageLayout } from '@/components/layout/page-layout';
+import { cn } from '@/lib/utils';
 
 interface OrderItem extends MenuItem {
   quantity: number;
@@ -668,17 +669,17 @@ export default function PosPage() {
                      <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Item</TableHead>
-                            <TableHead>Portion</TableHead>
-                            <TableHead className="text-right">Price</TableHead>
+                            <TableHead className="p-2 sm:p-4">Item</TableHead>
+                            <TableHead className="p-2 sm:p-4">Portion</TableHead>
+                            <TableHead className="text-right p-2 sm:p-4">Price</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {filteredItems.map((item) => (
                             <TableRow key={item.id} onClick={() => handleAddToOrder(item)} className="cursor-pointer">
-                              <TableCell className="font-medium">{item.name}</TableCell>
-                              <TableCell>{item.portion || 'Regular'}</TableCell>
-                              <TableCell className="text-right font-semibold text-primary">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
+                              <TableCell className="font-medium p-2 sm:p-4">{item.name}</TableCell>
+                              <TableCell className="p-2 sm:p-4">{item.portion || 'Regular'}</TableCell>
+                              <TableCell className="text-right font-semibold text-primary p-2 sm:p-4">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -717,5 +718,3 @@ export default function PosPage() {
     </div>
   );
 }
-
-    
