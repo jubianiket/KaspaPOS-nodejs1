@@ -19,7 +19,7 @@ import { OrderHistoryCard } from '@/components/history/order-history-card';
 type SortKey = 'orderNumber' | 'timestamp' | 'total';
 type SortDirection = 'asc' | 'desc';
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 9;
 
 export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
   const [orders] = React.useState<Order[]>(initialOrders);
@@ -119,7 +119,7 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
       </div>
 
       <div className="flex-grow overflow-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {paginatedOrders.map((order) => (
                <OrderHistoryCard key={order.id} order={order} />
             ))}
