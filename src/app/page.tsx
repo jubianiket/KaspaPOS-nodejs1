@@ -625,48 +625,48 @@ export default function PosPage() {
             {(orderType === 'dine-in' || orderType === 'delivery') && (
               <>
                 <div className="flex flex-col sm:flex-row gap-4">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search for an item..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10 w-full"
-                        />
-                    </div>
-                    {isMobile ? (
-                       <Select value={activeCategory} onValueChange={setActiveCategory}>
-                         <SelectTrigger className="w-full sm:w-[180px]">
-                           <SelectValue placeholder="Select category..." />
-                         </SelectTrigger>
-                         <SelectContent>
-                           <SelectItem value="All">All Categories</SelectItem>
-                           {menuCategories.map((category) => (
-                             <SelectItem key={category} value={category}>{category}</SelectItem>
-                           ))}
-                         </SelectContent>
-                       </Select>
-                     ) : (
-                      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                        <Button
-                          variant={activeCategory === 'All' ? 'default' : 'outline'}
-                          onClick={() => setActiveCategory('All')}
-                          className="rounded-full flex-shrink-0"
-                        >
-                          All
-                        </Button>
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search for an item..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-10 w-full"
+                    />
+                  </div>
+                  {isMobile ? (
+                    <Select value={activeCategory} onValueChange={setActiveCategory}>
+                      <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Select category..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="All">All Categories</SelectItem>
                         {menuCategories.map((category) => (
-                          <Button
-                            key={category}
-                            variant={activeCategory === category ? 'default' : 'outline'}
-                            onClick={() => setActiveCategory(category)}
-                            className="rounded-full flex-shrink-0"
-                          >
-                            {category}
-                          </Button>
+                          <SelectItem key={category} value={category}>{category}</SelectItem>
                         ))}
-                      </div>
-                     )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                  <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                    <Button
+                      variant={activeCategory === 'All' ? 'default' : 'outline'}
+                      onClick={() => setActiveCategory('All')}
+                      className="rounded-full flex-shrink-0"
+                    >
+                      All
+                    </Button>
+                    {menuCategories.map((category) => (
+                      <Button
+                        key={category}
+                        variant={activeCategory === category ? 'default' : 'outline'}
+                        onClick={() => setActiveCategory(category)}
+                        className="rounded-full flex-shrink-0"
+                      >
+                        {category}
+                      </Button>
+                    ))}
+                  </div>
+                  )}
                 </div>
                 
                 <div className="flex-grow overflow-auto border rounded-lg">
@@ -736,3 +736,4 @@ export default function PosPage() {
     
 
     
+
