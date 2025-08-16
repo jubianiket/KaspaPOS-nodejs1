@@ -147,10 +147,8 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex justify-between items-start">
-                    <span>{item.name}</span>
-                    <Badge variant="outline" className="text-xs">{item.category}</Badge>
-                </CardTitle>
+                <CardTitle>{item.name}</CardTitle>
+                <Badge variant="outline" className="text-xs w-fit">{item.category}</Badge>
                 <CardDescription>{item.portion || 'Regular'}</CardDescription>
             </CardHeader>
             <CardContent>
