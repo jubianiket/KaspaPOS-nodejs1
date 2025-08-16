@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon } from 'lucide-react';
+import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type MenuItem, type Order, menuCategories } from '@/lib/data';
 import { getMenuItems, createOrder, getOrders, updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -51,6 +51,7 @@ const statusColors: Record<Order['status'], string> = {
   completed: 'bg-gray-500',
 };
 
+const ITEMS_PER_PAGE = 15;
 
 export default function PosPage() {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
@@ -72,6 +73,7 @@ export default function PosPage() {
   const router = useRouter();
   const isMobile = useIsMobile();
   const [isOrderSheetOpen, setIsOrderSheetOpen] = React.useState(false);
+  const [currentPage, setCurrentPage] = React.useState(1);
 
   React.useEffect(() => {
     const tab = searchParams.get('tab');
@@ -194,6 +196,25 @@ export default function PosPage() {
 
     return categoryFilteredItems;
   }, [activeCategory, menuItems, searchQuery]);
+  
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, activeCategory]);
+
+  const paginatedItems = React.useMemo(() => {
+    return filteredItems.slice(
+      (currentPage - 1) * ITEMS_PER_PAGE,
+      currentPage * ITEMS_PER_PAGE
+    );
+  }, [filteredItems, currentPage]);
+
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
 
 
  const handleAddToOrder = (item: MenuItem) => {
@@ -505,7 +526,7 @@ export default function PosPage() {
               </div>
             )}
          >
-          <div className="space-y-4 lg:space-y-6 flex-1 flex flex-col">
+          <div className="space-y-4 lg:space-y-6 flex-1 flex flex-col min-h-0">
 
             {orderType === 'dine-in' && (
               <>
@@ -625,7 +646,7 @@ export default function PosPage() {
             )}
 
             {(orderType === 'dine-in' || orderType === 'delivery') && (
-              <>
+              <div className="flex-1 flex flex-col min-h-0 space-y-4">
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1">
                     <div className="relative">
@@ -695,7 +716,7 @@ export default function PosPage() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {filteredItems.map((item) => (
+                          {paginatedItems.map((item) => (
                             <TableRow key={item.id} onClick={() => handleAddToOrder(item)} className="cursor-pointer">
                               <TableCell className="font-medium px-0 sm:px-4">{item.name}</TableCell>
                               <TableCell className="px-2 py-3 sm:px-4">{item.portion || 'Regular'}</TableCell>
@@ -706,7 +727,28 @@ export default function PosPage() {
                       </Table>
                   )}
                 </div>
-              </>
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-4 pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="mr-2 h-4 w-4" /> Previous
+                    </Button>
+                    <span className="text-sm font-medium">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next <ChevronRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
           </PageLayout>
@@ -744,3 +786,4 @@ export default function PosPage() {
     
 
     
+
