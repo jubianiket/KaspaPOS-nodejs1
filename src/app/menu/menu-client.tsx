@@ -16,7 +16,7 @@ import {
 import { MenuForm } from '@/components/menu/menu-form';
 import { useToast } from '@/hooks/use-toast';
 import { PageLayout } from '@/components/layout/page-layout';
-import { MenuItemCard } from '@/components/menu/menu-item-card';
+import { MenuItemCard, type GroupedMenuItem } from '@/components/menu/menu-item-card';
 
 export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] }) {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>(initialMenuItems);
@@ -27,6 +27,25 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
     const items = await getMenuItems();
     setMenuItems(items);
   };
+  
+  const groupedMenuItems = React.useMemo(() => {
+    const groups: { [key: string]: GroupedMenuItem } = {};
+    menuItems.forEach(item => {
+        if (!groups[item.name]) {
+            groups[item.name] = {
+                name: item.name,
+                category: item.category,
+                portions: [],
+            };
+        }
+        groups[item.name].portions.push({
+            id: item.id,
+            name: item.portion || 'Regular',
+            price: item.price,
+        });
+    });
+    return Object.values(groups);
+  }, [menuItems]);
 
   const handleFormSubmit = async (values: Omit<MenuItem, 'id'>) => {
     try {
@@ -68,9 +87,9 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
         )}
     >
       <div className="grid grid-cols-2 gap-4">
-        {menuItems.map((item) => (
+        {groupedMenuItems.map((item) => (
           <MenuItemCard 
-            key={item.id} 
+            key={item.name} 
             item={item} 
             onUpdate={fetchItems}
           />

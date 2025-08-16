@@ -25,9 +25,22 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Separator } from '../ui/separator';
+
+export interface Portion {
+    id: number;
+    name: string;
+    price: number;
+}
+
+export interface GroupedMenuItem {
+    name: string;
+    category: string;
+    portions: Portion[];
+}
 
 interface MenuItemCardProps {
-    item: MenuItem;
+    item: GroupedMenuItem;
     onUpdate: () => void;
 }
 
@@ -35,11 +48,11 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
     const isMobile = useIsMobile();
     const { toast } = useToast();
     const [isEditing, setIsEditing] = React.useState(false);
-    const [editedData, setEditedData] = React.useState<Partial<MenuItem>>(item);
+    const [editedData, setEditedData] = React.useState<GroupedMenuItem>(item);
 
     const handleEditClick = () => {
         setIsEditing(true);
-        setEditedData(item);
+        setEditedData(JSON.parse(JSON.stringify(item))); // Deep copy
     };
 
     const handleCancelEdit = () => {
@@ -47,54 +60,64 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
     };
 
     const handleSaveEdit = async () => {
-        if (!editedData.name || !editedData.price || !editedData.category) {
-        toast({
-            variant: 'destructive',
-            title: 'Validation Error',
-            description: 'Name, price, and category cannot be empty.',
-        });
-        return;
-        }
-
         try {
-        await updateMenuItem(item.id, {
-            name: editedData.name,
-            price: Number(editedData.price),
-            category: editedData.category,
-            portion: editedData.portion,
-        });
-        toast({ title: 'Success', description: 'Menu item updated successfully.' });
-        setIsEditing(false);
-        onUpdate();
-        } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to update menu item.',
-        });
+            // This logic might need to be more sophisticated if you allow adding/removing portions
+            // For now, it updates all existing portions
+            const updatePromises = editedData.portions.map(portion => {
+                if (!editedData.name || !portion.price || !editedData.category) {
+                    throw new Error('Name, price, and category cannot be empty.');
+                }
+                return updateMenuItem(portion.id, {
+                    name: editedData.name,
+                    price: Number(portion.price),
+                    category: editedData.category,
+                    portion: portion.name,
+                });
+            });
+
+            await Promise.all(updatePromises);
+            
+            toast({ title: 'Success', description: 'Menu item updated successfully.' });
+            setIsEditing(false);
+            onUpdate();
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: error.message || 'Failed to update menu item.',
+            });
         }
     };
 
     const handleDelete = async () => {
         try {
-        await deleteMenuItem(item.id);
-        toast({ title: 'Success', description: 'Menu item deleted successfully.' });
-        onUpdate();
+            const deletePromises = item.portions.map(p => deleteMenuItem(p.id));
+            await Promise.all(deletePromises);
+            toast({ title: 'Success', description: 'Menu item deleted successfully.' });
+            onUpdate();
         } catch (error) {
-        toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to delete menu item.',
-        });
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Failed to delete menu item.',
+            });
         }
     };
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>, field: keyof MenuItem) => {
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>, field: 'name' | 'category') => {
         setEditedData(prev => ({ ...prev, [field]: e.target.value }));
     };
 
-    const handleSelectChange = (value: string, field: keyof MenuItem) => {
+    const handleSelectChange = (value: string, field: 'category') => {
         setEditedData(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handlePortionInputChange = (e: React.ChangeEvent<HTMLInputElement>, index: number, field: keyof Portion) => {
+        setEditedData(prev => {
+            const newPortions = [...prev.portions];
+            (newPortions[index] as any)[field] = e.target.value;
+            return { ...prev, portions: newPortions };
+        });
     };
 
     if (isEditing) {
@@ -119,18 +142,23 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
                     </Select>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                    <Input 
-                        value={editedData.portion || ''} 
-                        onChange={(e) => handleInputChange(e, 'portion')} 
-                        placeholder="Portion"
-                    />
-                    <Input 
-                        type="number"
-                        value={editedData.price || ''}
-                        onChange={(e) => handleInputChange(e, 'price')}
-                        placeholder="Price"
-                        className="font-semibold text-primary"
-                    />
+                    {editedData.portions.map((portion, index) => (
+                        <div key={portion.id} className="flex gap-2 items-center">
+                            <Input
+                                value={portion.name}
+                                onChange={(e) => handlePortionInputChange(e, index, 'name')}
+                                placeholder="Portion Name"
+                                className="w-1/2"
+                            />
+                            <Input
+                                type="number"
+                                value={portion.price}
+                                onChange={(e) => handlePortionInputChange(e, index, 'price')}
+                                placeholder="Price"
+                                className="w-1/2 font-semibold text-primary"
+                            />
+                        </div>
+                    ))}
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCancelEdit}>
@@ -149,12 +177,21 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
             <CardHeader>
                 <CardTitle>{item.name}</CardTitle>
                 <Badge variant="outline" className="text-xs w-fit">{item.category}</Badge>
-                <CardDescription>{item.portion || 'Regular'}</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-xl font-bold text-primary">Rs.{item.price.toFixed(2)}</p>
+                <div className="space-y-2">
+                    {item.portions.map((portion, index) => (
+                        <React.Fragment key={portion.id}>
+                            <div className="flex justify-between items-center">
+                                <p>{portion.name}</p>
+                                <p className="font-semibold text-primary">Rs.{portion.price.toFixed(2)}</p>
+                            </div>
+                            {index < item.portions.length - 1 && <Separator />}
+                        </React.Fragment>
+                    ))}
+                </div>
             </CardContent>
-            <CardFooter className="flex justify-end">
+            <CardFooter className="flex justify-end p-2 pt-0">
                 {isMobile ? (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -178,7 +215,7 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the menu item.
+                                    This action cannot be undone. This will permanently delete all portions of this menu item.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -204,7 +241,7 @@ export function MenuItemCard({ item, onUpdate }: MenuItemCardProps) {
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the menu item.
+                                This action cannot be undone. This will permanently delete all portions of this menu item.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
