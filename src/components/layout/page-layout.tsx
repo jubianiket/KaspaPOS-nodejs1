@@ -11,7 +11,7 @@ interface PageLayoutProps {
 
 export function PageLayout({ title, description, actions, children }: PageLayoutProps) {
   return (
-    <div className="p-4 lg:p-6 h-full flex flex-col">
+    <div className="p-4 sm:p-6 h-full flex flex-col">
        <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
         <div className="flex items-center gap-4">
           <SidebarTrigger className="lg:hidden" />

@@ -141,14 +141,14 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
               {filteredAndSortedOrders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-medium px-2 sm:px-4">#{order.orderNumber}</TableCell>
-                  <TableCell className="px-2 sm:px-4">
+                  <TableCell className="px-2 sm:px-4 text-xs sm:text-sm">
                     {format(new Date(order.timestamp), 'dd/MM/yy, hh:mm a')}
                   </TableCell>
-                  <TableCell className="px-2 sm:px-4">
+                  <TableCell className="px-2 sm:px-4 text-xs sm:text-sm">
                     {order.type === 'dine-in' ? `Dine-In (T${order.table}, S${order.seat})` : order.type}
                   </TableCell>
                   <TableCell className="px-2 sm:px-4">
-                    <Badge className={`${statusColors[order.status]} text-white`}>
+                    <Badge className={`${statusColors[order.status]} text-white text-xs`}>
                       {order.status}
                     </Badge>
                   </TableCell>

@@ -213,7 +213,7 @@ export function DashboardClient({ orders }: { orders: Order[] }) {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={revenueOverTime}>
+                <LineChart data={revenueOverTime} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" />
                   <YAxis />
@@ -232,10 +232,10 @@ export function DashboardClient({ orders }: { orders: Order[] }) {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={topSellingItems} layout="vertical">
+                <BarChart data={topSellingItems} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" />
-                  <YAxis type="category" dataKey="name" width={120} tick={{fontSize: 12}} />
+                  <YAxis type="category" dataKey="name" width={100} tick={{fontSize: 12}} />
                   <Tooltip formatter={(value: number) => `${value} units`} />
                   <Legend />
                   <Bar dataKey="quantity" fill="hsl(var(--primary))" />
