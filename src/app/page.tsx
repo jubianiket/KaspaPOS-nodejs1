@@ -669,7 +669,7 @@ export default function PosPage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead>Item</TableHead>
-                            <TableHead className="hidden sm:table-cell">Portion</TableHead>
+                            <TableHead>Portion</TableHead>
                             <TableHead className="text-right">Price</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -677,7 +677,7 @@ export default function PosPage() {
                           {filteredItems.map((item) => (
                             <TableRow key={item.id} onClick={() => handleAddToOrder(item)} className="cursor-pointer">
                               <TableCell className="font-medium">{item.name}</TableCell>
-                              <TableCell className="hidden sm:table-cell">{item.portion || 'Regular'}</TableCell>
+                              <TableCell>{item.portion || 'Regular'}</TableCell>
                               <TableCell className="text-right font-semibold text-primary">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
                             </TableRow>
                           ))}
