@@ -634,25 +634,39 @@ export default function PosPage() {
                             className="pl-10 w-full"
                         />
                     </div>
-                    <div className="flex items-center gap-2 overflow-x-auto pb-2">
-                    <Button
-                        variant={activeCategory === 'All' ? 'default' : 'outline'}
-                        onClick={() => setActiveCategory('All')}
-                        className="rounded-full flex-shrink-0"
-                    >
-                        All
-                    </Button>
-                    {menuCategories.map((category) => (
+                    {isMobile ? (
+                       <Select value={activeCategory} onValueChange={setActiveCategory}>
+                         <SelectTrigger className="w-full sm:w-[180px]">
+                           <SelectValue placeholder="Select category..." />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="All">All Categories</SelectItem>
+                           {menuCategories.map((category) => (
+                             <SelectItem key={category} value={category}>{category}</SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                     ) : (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-2">
                         <Button
-                        key={category}
-                        variant={activeCategory === category ? 'default' : 'outline'}
-                        onClick={() => setActiveCategory(category)}
-                        className="rounded-full flex-shrink-0"
+                          variant={activeCategory === 'All' ? 'default' : 'outline'}
+                          onClick={() => setActiveCategory('All')}
+                          className="rounded-full flex-shrink-0"
                         >
-                        {category}
+                          All
                         </Button>
-                    ))}
-                    </div>
+                        {menuCategories.map((category) => (
+                          <Button
+                            key={category}
+                            variant={activeCategory === category ? 'default' : 'outline'}
+                            onClick={() => setActiveCategory(category)}
+                            className="rounded-full flex-shrink-0"
+                          >
+                            {category}
+                          </Button>
+                        ))}
+                      </div>
+                     )}
                 </div>
                 
                 <div className="flex-grow overflow-auto border rounded-lg">
