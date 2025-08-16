@@ -481,25 +481,27 @@ export default function PosPage() {
             title="Point of Sale"
             description="Select items to build an order."
             actions={(
-               <div className="flex flex-col items-center gap-2">
-                 <Button onClick={handleNewOrder} className="w-full">New Order</Button>
-                <Tabs value={orderType} onValueChange={(v) => {
-                  const newOrderType = v as 'dine-in' | 'delivery' | 'active-orders' | 'table-view';
-                  setOrderType(newOrderType);
-                  if (newOrderType === 'dine-in' || newOrderType === 'delivery') {
-                    handleClearOrder();
-                  }
-                  const url = new URL(window.location.href);
-                  url.searchParams.set('tab', newOrderType);
-                  router.replace(url.toString(), { scroll: false });
-                }} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 h-auto">
-                    <TabsTrigger value="dine-in" className="h-12">Dine In</TabsTrigger>
-                    <TabsTrigger value="table-view" className="h-12">Table View</TabsTrigger>
-                    <TabsTrigger value="delivery" className="h-12">Delivery</TabsTrigger>
-                    <TabsTrigger value="active-orders" className="h-12">Active Orders</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+               <div className="flex flex-col sm:flex-row items-center gap-4">
+                 <div className="flex flex-col items-center gap-2 w-full sm:w-auto">
+                    <Button onClick={handleNewOrder} className="w-full">New Order</Button>
+                    <Tabs value={orderType} onValueChange={(v) => {
+                    const newOrderType = v as 'dine-in' | 'delivery' | 'active-orders' | 'table-view';
+                    setOrderType(newOrderType);
+                    if (newOrderType === 'dine-in' || newOrderType === 'delivery') {
+                        handleClearOrder();
+                    }
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', newOrderType);
+                    router.replace(url.toString(), { scroll: false });
+                    }} className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto lg:h-10">
+                        <TabsTrigger value="dine-in" className="h-12 lg:h-auto">Dine In</TabsTrigger>
+                        <TabsTrigger value="table-view" className="h-12 lg:h-auto">Table View</TabsTrigger>
+                        <TabsTrigger value="delivery" className="h-12 lg:h-auto">Delivery</TabsTrigger>
+                        <TabsTrigger value="active-orders" className="h-12 lg:h-auto">Active Orders</TabsTrigger>
+                    </TabsList>
+                    </Tabs>
+                 </div>
               </div>
             )}
          >
