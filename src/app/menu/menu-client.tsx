@@ -223,11 +223,11 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                         />
                       </TableCell>
                       <TableCell className="text-center p-1">
-                        <div className="flex justify-center gap-2">
-                           <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
+                        <div className="flex justify-center gap-1">
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSaveEdit}>
                              <Save className="h-4 w-4" />
                            </Button>
-                           <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCancelEdit}>
                              <X className="h-4 w-4" />
                            </Button>
                         </div>
@@ -242,13 +242,13 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                         Rs.{item.price.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-center px-2 sm:px-4">
-                        <div className="flex justify-center gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleEditClick(item)}>
+                        <div className="flex justify-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(item)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive h-8 w-8">
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
