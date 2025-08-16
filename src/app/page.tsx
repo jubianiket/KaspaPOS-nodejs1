@@ -670,8 +670,8 @@ export default function PosPage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead className="px-2 py-3 sm:px-4">Item</TableHead>
-                            <TableHead className="px-2 py-3 sm:px-4">Portion</TableHead>
-                            <TableHead className="text-right px-2 py-3 sm:px-4">Price</TableHead>
+                            <TableHead className="px-2 py-3 sm:px-4 w-[100px]">Portion</TableHead>
+                            <TableHead className="text-right px-2 py-3 sm:px-4 w-[80px]">Price</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
