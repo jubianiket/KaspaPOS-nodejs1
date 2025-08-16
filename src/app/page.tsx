@@ -635,17 +635,19 @@ export default function PosPage() {
                     />
                   </div>
                   {isMobile ? (
-                    <Select value={activeCategory} onValueChange={setActiveCategory}>
-                      <SelectTrigger className="w-full sm:w-[180px]">
-                        <SelectValue placeholder="Select category..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="All">All Categories</SelectItem>
-                        {menuCategories.map((category) => (
-                          <SelectItem key={category} value={category}>{category}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex-1">
+                      <Select value={activeCategory} onValueChange={setActiveCategory}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select category..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="All">All Categories</SelectItem>
+                          {menuCategories.map((category) => (
+                            <SelectItem key={category} value={category}>{category}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   ) : (
                   <div className="flex items-center gap-2 overflow-x-auto pb-2">
                     <Button
@@ -737,3 +739,4 @@ export default function PosPage() {
 
     
 
+    
