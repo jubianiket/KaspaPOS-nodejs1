@@ -669,17 +669,17 @@ export default function PosPage() {
                      <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="p-2 sm:p-4">Item</TableHead>
-                            <TableHead className="p-2 sm:p-4">Portion</TableHead>
-                            <TableHead className="text-right p-2 sm:p-4">Price</TableHead>
+                            <TableHead className="px-2 py-3 sm:px-4">Item</TableHead>
+                            <TableHead className="px-2 py-3 sm:px-4">Portion</TableHead>
+                            <TableHead className="text-right px-2 py-3 sm:px-4">Price</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {filteredItems.map((item) => (
                             <TableRow key={item.id} onClick={() => handleAddToOrder(item)} className="cursor-pointer">
-                              <TableCell className="font-medium p-2 sm:p-4">{item.name}</TableCell>
-                              <TableCell className="p-2 sm:p-4">{item.portion || 'Regular'}</TableCell>
-                              <TableCell className="text-right font-semibold text-primary p-2 sm:p-4">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
+                              <TableCell className="font-medium px-2 py-3 sm:px-4">{item.name}</TableCell>
+                              <TableCell className="px-2 py-3 sm:px-4">{item.portion || 'Regular'}</TableCell>
+                              <TableCell className="text-right font-semibold text-primary px-2 py-3 sm:px-4">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -718,3 +718,5 @@ export default function PosPage() {
     </div>
   );
 }
+
+    
