@@ -3,17 +3,7 @@
 
 import * as React from 'react';
 import type { Order } from '@/lib/data';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { format } from 'date-fns';
 import {
   Select,
   SelectContent,
@@ -22,26 +12,22 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { ArrowUpDown, Search } from 'lucide-react';
+import { ArrowUpDown, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageLayout } from '@/components/layout/page-layout';
-
-const statusColors: Record<Order['status'], string> = {
-  received: 'bg-blue-500',
-  preparing: 'bg-yellow-500',
-  ready: 'bg-green-500',
-  completed: 'bg-gray-500',
-};
+import { OrderHistoryCard } from '@/components/history/order-history-card';
 
 type SortKey = 'orderNumber' | 'timestamp' | 'total';
 type SortDirection = 'asc' | 'desc';
 
+const ITEMS_PER_PAGE = 10;
+
 export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
-  const [orders, setOrders] = React.useState<Order[]>(initialOrders);
+  const [orders] = React.useState<Order[]>(initialOrders);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
   const [sortKey, setSortKey] = React.useState<SortKey>('timestamp');
   const [sortDirection, setSortDirection] = React.useState<SortDirection>('desc');
-
+  const [currentPage, setCurrentPage] = React.useState(1);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -82,6 +68,23 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
     });
   }, [orders, searchQuery, statusFilter, sortKey, sortDirection]);
 
+  // Pagination logic
+  const totalPages = Math.ceil(filteredAndSortedOrders.length / ITEMS_PER_PAGE);
+  const paginatedOrders = filteredAndSortedOrders.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+  
+   React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
   return (
     <PageLayout
       title="Order History"
@@ -109,55 +112,41 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
             <SelectItem value="completed">Completed</SelectItem>
           </SelectContent>
         </Select>
+        <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={() => handleSort('timestamp')}>Date <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+            <Button variant="ghost" onClick={() => handleSort('total')}>Total <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+        </div>
       </div>
 
-      <div className="flex-grow overflow-auto border rounded-lg">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-2 py-3 sm:px-4">
-                  <Button variant="ghost" onClick={() => handleSort('orderNumber')}>
-                    Order ID
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="px-2 py-3 sm:px-4">
-                   <Button variant="ghost" onClick={() => handleSort('timestamp')}>
-                    Date
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="px-2 py-3 sm:px-4">Type</TableHead>
-                <TableHead className="px-2 py-3 sm:px-4">Status</TableHead>
-                <TableHead className="text-right px-2 py-3 sm:px-4">
-                  <Button variant="ghost" onClick={() => handleSort('total')}>
-                    Total
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredAndSortedOrders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium px-2 sm:px-4">#{order.orderNumber}</TableCell>
-                  <TableCell className="px-2 sm:px-4 text-xs sm:text-sm">
-                    {format(new Date(order.timestamp), 'dd/MM/yy, hh:mm a')}
-                  </TableCell>
-                  <TableCell className="px-2 sm:px-4 text-xs sm:text-sm">
-                    {order.type === 'dine-in' ? `Dine-In (T${order.table}, S${order.seat})` : order.type}
-                  </TableCell>
-                  <TableCell className="px-2 sm:px-4">
-                    <Badge className={`${statusColors[order.status]} text-white text-xs`}>
-                      {order.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-semibold px-2 sm:px-4">Rs.{order.total?.toFixed(2) || '0.00'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      <div className="flex-grow overflow-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {paginatedOrders.map((order) => (
+               <OrderHistoryCard key={order.id} order={order} />
+            ))}
+        </div>
       </div>
+      
+       {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-4 mt-4">
+          <Button
+            variant="outline"
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="mr-2 h-4 w-4" /> Previous
+          </Button>
+          <span className="text-sm font-medium">
+            Page {currentPage} of {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+          >
+            Next <ChevronRight className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
+      )}
     </PageLayout>
   );
 }
