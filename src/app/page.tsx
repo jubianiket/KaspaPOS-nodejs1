@@ -7,7 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type MenuItem, type Order, menuCategories } from '@/lib/data';
+import { type MenuItem, type Order, menuCategories, type GroupedMenuItem } from '@/lib/data';
 import { getMenuItems, createOrder, getOrders, updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -30,11 +30,11 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { TableCard } from '@/components/pos/table-card';
 import { PageLayout } from '@/components/layout/page-layout';
@@ -74,6 +74,8 @@ export default function PosPage() {
   const isMobile = useIsMobile();
   const [isOrderSheetOpen, setIsOrderSheetOpen] = React.useState(false);
   const [currentPage, setCurrentPage] = React.useState(1);
+  const [portionSelectionItem, setPortionSelectionItem] = React.useState<GroupedMenuItem | null>(null);
+
 
   React.useEffect(() => {
     const tab = searchParams.get('tab');
@@ -85,8 +87,6 @@ export default function PosPage() {
   }, [searchParams]);
 
   const activeOrders = React.useMemo(() => {
-    // In POS, an order is active until the bill is generated and it's marked "completed".
-    // The KDS "completed" status is internal to the kitchen and doesn't affect POS view.
     return allOrders.filter(o => o.status !== 'completed');
   }, [allOrders]);
   
@@ -162,7 +162,7 @@ export default function PosPage() {
   }, [currentOrder]);
 
   const orderItems = currentOrder?.items.map(orderItem => {
-    const menuItem = menuItems.find(mi => mi.name === orderItem.name);
+    const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
     return {
         ...orderItem,
         price: menuItem?.price || 0,
@@ -172,7 +172,7 @@ export default function PosPage() {
   }) || [];
 
   const billOrderItems = billOrder?.items.map(orderItem => {
-    const menuItem = menuItems.find(mi => mi.name === orderItem.name);
+    const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
     return {
         ...orderItem,
         price: menuItem?.price || 0,
@@ -180,13 +180,31 @@ export default function PosPage() {
         category: menuItem?.category || 'N/A',
     };
   }) || [];
+  
+  const groupedMenuItems = React.useMemo(() => {
+    const groups: { [key: string]: GroupedMenuItem } = {};
+    menuItems.forEach(item => {
+        if (!groups[item.name]) {
+            groups[item.name] = {
+                name: item.name,
+                category: item.category,
+                portions: [],
+            };
+        }
+        groups[item.name].portions.push({
+            id: item.id,
+            name: item.portion || 'Regular',
+            price: item.price,
+        });
+    });
+    return Object.values(groups);
+  }, [menuItems]);
 
 
   const filteredItems = React.useMemo(() => {
-    const itemsWithPrice = menuItems.filter(item => typeof item.price === 'number');
     let categoryFilteredItems = activeCategory === 'All'
-        ? itemsWithPrice
-        : itemsWithPrice.filter((item) => item.category === activeCategory);
+        ? groupedMenuItems
+        : groupedMenuItems.filter((item) => item.category === activeCategory);
 
     if (searchQuery) {
         return categoryFilteredItems.filter(item =>
@@ -195,7 +213,7 @@ export default function PosPage() {
     }
 
     return categoryFilteredItems;
-  }, [activeCategory, menuItems, searchQuery]);
+  }, [activeCategory, groupedMenuItems, searchQuery]);
   
   React.useEffect(() => {
     setCurrentPage(1);
@@ -219,11 +237,14 @@ export default function PosPage() {
 
  const handleAddToOrder = (item: MenuItem) => {
     const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
-    if (isOrderSent && currentOrder.status === 'preparing') return;
+    if (isOrderSent && currentOrder.status === 'preparing') {
+      setPortionSelectionItem(null);
+      return;
+    }
     
     setCurrentOrder((prevOrder) => {
        const newItems = prevOrder ? [...prevOrder.items] : [];
-       const existingItemIndex = newItems.findIndex(i => i.name === item.name);
+       const existingItemIndex = newItems.findIndex(i => i.name === item.name && i.portion === item.portion);
 
        if (existingItemIndex > -1) {
            newItems[existingItemIndex].quantity += 1;
@@ -249,12 +270,13 @@ export default function PosPage() {
            seat: orderType === 'dine-in' ? parseInt(selectedSeat, 10) : undefined,
        }
     });
+    setPortionSelectionItem(null);
     if (isMobile) {
       setIsOrderSheetOpen(true);
     }
   };
 
-  const handleQuantityChange = (itemName: string, newQuantity: number) => {
+  const handleQuantityChange = (itemName: string, portion: string | undefined, newQuantity: number) => {
      const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
      if (isOrderSent && currentOrder.status === 'preparing') return;
     
@@ -263,10 +285,10 @@ export default function PosPage() {
         
         let updatedItems;
         if (newQuantity <= 0) {
-            updatedItems = prevOrder.items.filter(item => item.name !== itemName);
+            updatedItems = prevOrder.items.filter(item => !(item.name === itemName && item.portion === portion));
         } else {
             updatedItems = prevOrder.items.map(item =>
-                item.name === itemName ? { ...item, quantity: newQuantity } : item
+                item.name === itemName && item.portion === portion ? { ...item, quantity: newQuantity } : item
             );
         }
 
@@ -311,7 +333,7 @@ export default function PosPage() {
     }
     
     const orderData: any = {
-      items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name)?.price || 0, portion: item.portion })),
+      items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
       order_type: currentOrder.type,
       sub_total: orderTotal,
       gst: tax,
@@ -415,7 +437,6 @@ export default function PosPage() {
     setSelectedSeat(String(order.seat));
     setOrderType('dine-in');
     
-    // Update URL without reloading the page
     const url = new URL(window.location.href);
     url.searchParams.delete('tab');
     router.replace(url.toString(), { scroll: false });
@@ -438,18 +459,18 @@ export default function PosPage() {
             </div>
           ) : (
             orderItems.map((item) => (
-              <div key={item.name} className="flex items-center gap-2 sm:gap-4">
+              <div key={`${item.name}-${item.portion}`} className="flex items-center gap-2 sm:gap-4">
                 <div className="flex-1">
-                  <p className="font-semibold">{item.name}</p>
+                  <p className="font-semibold">{item.name} <span className="text-xs text-muted-foreground">({item.portion})</span></p>
                   <p className="text-sm text-primary">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</p>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2">
-                  <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.quantity - 1)}><Minus className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, item.quantity - 1)}><Minus className="h-4 w-4" /></Button>
                   <span className="w-6 text-center">{item.quantity}</span>
-                   <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.quantity + 1)}><Plus className="h-4 w-4" /></Button>
+                   <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, item.quantity + 1)}><Plus className="h-4 w-4" /></Button>
                 </div>
                 <p className="font-bold w-14 sm:w-16 text-right">Rs.{((item.price || 0) * item.quantity).toFixed(2)}</p>
-                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive h-7 w-7" onClick={() => handleQuantityChange(item.name, 0)}><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, 0)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             ))
           )}
@@ -497,6 +518,31 @@ export default function PosPage() {
       {isBillVisible && billOrder && (
           <Bill order={billOrder} orderItems={billOrderItems} total={billTotal} tax={billTax} subtotal={billSubtotal} onBillClose={handleBillClosed} />
       )}
+       <Dialog open={!!portionSelectionItem} onOpenChange={() => setPortionSelectionItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Select Portion for {portionSelectionItem?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            {portionSelectionItem?.portions.map(portion => {
+              const fullMenuItem: MenuItem = {
+                id: portion.id,
+                name: portionSelectionItem.name,
+                price: portion.price,
+                category: portionSelectionItem.category,
+                portion: portion.name,
+              };
+              return (
+                <Button key={portion.id} variant="outline" size="lg" className="h-auto py-4 flex-col" onClick={() => handleAddToOrder(fullMenuItem)}>
+                  <span className="text-base">{portion.name}</span>
+                  <span className="text-sm font-semibold text-primary">Rs.{portion.price.toFixed(2)}</span>
+                </Button>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <main className="flex flex-col h-full">
          <PageLayout
             title="Point of Sale"
@@ -711,16 +757,14 @@ export default function PosPage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead className="px-0 sm:px-4">Item</TableHead>
-                            <TableHead className="px-2 py-3 sm:px-4 w-[100px]">Portion</TableHead>
-                            <TableHead className="text-right px-2 py-3 sm:px-4 w-[80px]">Price</TableHead>
+                            <TableHead className="px-2 py-3 sm:px-4 w-[100px]">Category</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {paginatedItems.map((item) => (
-                            <TableRow key={item.id} onClick={() => handleAddToOrder(item)} className="cursor-pointer">
+                            <TableRow key={item.name} onClick={() => setPortionSelectionItem(item)} className="cursor-pointer">
                               <TableCell className="font-medium px-0 sm:px-4">{item.name}</TableCell>
-                              <TableCell className="px-2 py-3 sm:px-4">{item.portion || 'Regular'}</TableCell>
-                              <TableCell className="text-right font-semibold text-primary px-2 py-3 sm:px-4">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</TableCell>
+                              <TableCell className="px-2 py-3 sm:px-4">{item.category}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -780,10 +824,3 @@ export default function PosPage() {
     </div>
   );
 }
-
-    
-
-    
-
-    
-

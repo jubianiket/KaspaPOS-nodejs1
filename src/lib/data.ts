@@ -8,6 +8,18 @@ export type MenuItem = {
   portion?: string;
 };
 
+export interface Portion {
+    id: number;
+    name: string;
+    price: number;
+}
+
+export interface GroupedMenuItem {
+    name: string;
+    category: string;
+    portions: Portion[];
+}
+
 export type Order = {
   id: string;
   orderNumber: number;
