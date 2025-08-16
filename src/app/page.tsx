@@ -481,8 +481,8 @@ export default function PosPage() {
             title="Point of Sale"
             description="Select items to build an order."
             actions={(
-               <div className="flex items-center gap-2">
-                 <Button onClick={handleNewOrder}>New Order</Button>
+               <div className="flex flex-col items-center gap-2">
+                 <Button onClick={handleNewOrder} className="w-full">New Order</Button>
                 <Tabs value={orderType} onValueChange={(v) => {
                   const newOrderType = v as 'dine-in' | 'delivery' | 'active-orders' | 'table-view';
                   setOrderType(newOrderType);
@@ -492,12 +492,12 @@ export default function PosPage() {
                   const url = new URL(window.location.href);
                   url.searchParams.set('tab', newOrderType);
                   router.replace(url.toString(), { scroll: false });
-                }} className="w-full sm:w-auto">
-                  <TabsList>
-                    <TabsTrigger value="dine-in">Dine In</TabsTrigger>
-                    <TabsTrigger value="table-view">Table View</TabsTrigger>
-                    <TabsTrigger value="delivery">Delivery</TabsTrigger>
-                    <TabsTrigger value="active-orders">Active Orders</TabsTrigger>
+                }} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 h-auto">
+                    <TabsTrigger value="dine-in" className="h-12">Dine In</TabsTrigger>
+                    <TabsTrigger value="table-view" className="h-12">Table View</TabsTrigger>
+                    <TabsTrigger value="delivery" className="h-12">Delivery</TabsTrigger>
+                    <TabsTrigger value="active-orders" className="h-12">Active Orders</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -625,14 +625,16 @@ export default function PosPage() {
             {(orderType === 'dine-in' || orderType === 'delivery') && (
               <>
                 <div className="flex flex-col sm:flex-row gap-4">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search for an item..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10 w-full"
-                    />
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                          placeholder="Search for an item..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="pl-10 w-full"
+                      />
+                    </div>
                   </div>
                   {isMobile ? (
                     <div className="flex-1">
