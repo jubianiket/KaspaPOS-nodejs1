@@ -115,21 +115,21 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">
                   <Button variant="ghost" onClick={() => handleSort('orderNumber')}>
                     Order ID
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">
                    <Button variant="ghost" onClick={() => handleSort('timestamp')}>
                     Date
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">
+                <TableHead className="px-2 py-3 sm:px-4">Type</TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">Status</TableHead>
+                <TableHead className="text-right px-2 py-3 sm:px-4">
                   <Button variant="ghost" onClick={() => handleSort('total')}>
                     Total
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -140,19 +140,19 @@ export function HistoryClient({ initialOrders }: { initialOrders: Order[] }) {
             <TableBody>
               {filteredAndSortedOrders.map((order) => (
                 <TableRow key={order.id}>
-                  <TableCell className="font-medium">#{order.orderNumber}</TableCell>
-                  <TableCell>
-                    {format(new Date(order.timestamp), 'dd/MM/yyyy, hh:mm a')}
+                  <TableCell className="font-medium px-2 sm:px-4">#{order.orderNumber}</TableCell>
+                  <TableCell className="px-2 sm:px-4">
+                    {format(new Date(order.timestamp), 'dd/MM/yy, hh:mm a')}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-2 sm:px-4">
                     {order.type === 'dine-in' ? `Dine-In (T${order.table}, S${order.seat})` : order.type}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-2 sm:px-4">
                     <Badge className={`${statusColors[order.status]} text-white`}>
                       {order.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-semibold">Rs.{order.total?.toFixed(2) || '0.00'}</TableCell>
+                  <TableCell className="text-right font-semibold px-2 sm:px-4">Rs.{order.total?.toFixed(2) || '0.00'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

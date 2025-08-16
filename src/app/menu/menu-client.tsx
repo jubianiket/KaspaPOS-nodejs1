@@ -174,11 +174,11 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Portion</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-center">Actions</TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">Name</TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">Category</TableHead>
+                <TableHead className="px-2 py-3 sm:px-4">Portion</TableHead>
+                <TableHead className="text-right px-2 py-3 sm:px-4">Price</TableHead>
+                <TableHead className="text-center px-2 py-3 sm:px-4">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -186,7 +186,7 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                 <TableRow key={item.id}>
                   {editingRowId === item.id ? (
                     <>
-                      <TableCell>
+                      <TableCell className="p-1">
                         <Input
                           value={editedData.name || ''}
                           onChange={(e) => handleInputChange(e, 'name')}
@@ -194,7 +194,7 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                           autoFocus
                         />
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="p-1">
                          <Select value={editedData.category} onValueChange={(value) => handleSelectChange(value, 'category')}>
                            <SelectTrigger>
                              <SelectValue placeholder="Select..." />
@@ -206,14 +206,14 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                            </SelectContent>
                          </Select>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="p-1">
                         <Input
                           value={editedData.portion || ''}
                           onChange={(e) => handleInputChange(e, 'portion')}
                           onKeyDown={handleKeyDown}
                         />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right p-1">
                         <Input
                           type="number"
                           value={editedData.price || ''}
@@ -222,7 +222,7 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                           className="text-right"
                         />
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="text-center p-1">
                         <div className="flex justify-center gap-2">
                            <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
                              <Save className="h-4 w-4" />
@@ -235,13 +235,13 @@ export function MenuClient({ initialMenuItems }: { initialMenuItems: MenuItem[] 
                     </>
                   ) : (
                     <>
-                      <TableCell className="font-medium">{item.name}</TableCell>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell>{item.portion || 'N/A'}</TableCell>
-                      <TableCell className="text-right font-semibold text-primary">
+                      <TableCell className="font-medium px-2 sm:px-4">{item.name}</TableCell>
+                      <TableCell className="px-2 sm:px-4">{item.category}</TableCell>
+                      <TableCell className="px-2 sm:px-4">{item.portion || 'N/A'}</TableCell>
+                      <TableCell className="text-right font-semibold text-primary px-2 sm:px-4">
                         Rs.{item.price.toFixed(2)}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="text-center px-2 sm:px-4">
                         <div className="flex justify-center gap-2">
                           <Button variant="ghost" size="icon" onClick={() => handleEditClick(item)}>
                             <Pencil className="h-4 w-4" />
