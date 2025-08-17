@@ -49,8 +49,11 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
     message += `${new Date(order.timestamp).toLocaleString()}\n\n`;
 
     if (order.type === 'dine-in') {
-      const seats = order.items?.[0]?.seats;
-      message += `Table: ${order.table}${seats ? `, Seats: ${seats.join(', ')}` : ''}\n\n`;
+      const seats = order.items?.reduce((acc, item) => {
+        if(item.seats) item.seats.forEach(s => { if(!acc.includes(s)) acc.push(s) });
+        return acc;
+      }, [] as number[]);
+      message += `Table: ${order.table}${seats && seats.length > 0 ? `, Seats: ${seats.join(', ')}` : ''}\n\n`;
     } else {
       message += `*Delivery To:*\n${order.address}\nPhone: ${order.phone_no}\n\n`;
     }
@@ -68,6 +71,11 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };
+  
+  const seats = order.items?.reduce((acc, item) => {
+      if(item.seats) item.seats.forEach(s => { if(!acc.includes(s)) acc.push(s) });
+      return acc;
+  }, [] as number[]);
 
   return (
     <Dialog open={true} onOpenChange={onBillClose}>
@@ -85,7 +93,7 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
             <p>Order #{order.orderNumber}</p>
             <p>{new Date(order.timestamp).toLocaleString()}</p>
             {order.type === 'dine-in' ? (
-              <p>Table: {order.table}{order.items?.[0]?.seats ? `, Seats: ${order.items[0].seats.join(', ')}`:''}</p>
+              <p>Table: {order.table}{seats && seats.length > 0 ? `, Seats: ${seats.join(', ')}`:''}</p>
             ) : (
               <div className="text-left mt-2">
                 <p className="font-bold">Delivery To:</p>
@@ -121,12 +129,12 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
             </div>
             <div className="flex justify-between">
               <span>Tax (5%):</span>
-              <span>Rs.${tax.toFixed(2)}</span>
+              <span>Rs.{tax.toFixed(2)}</span>
             </div>
              <Separator className="my-1 bg-black" />
             <div className="flex justify-between font-bold text-base">
               <span>Total:</span>
-              <span>Rs.${total.toFixed(2)}</span>
+              <span>Rs.{total.toFixed(2)}</span>
             </div>
              <Separator className="my-2 bg-black" />
             <p className="text-center">Thank you for your visit!</p>
