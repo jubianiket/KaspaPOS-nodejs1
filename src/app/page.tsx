@@ -174,7 +174,7 @@ export default function PosPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []); // Removed currentOrder from dependency array to avoid re-subscribing on every change
+  }, []);
 
   const orderItems = currentOrder?.items.map(orderItem => {
     const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
@@ -370,24 +370,39 @@ export default function PosPage() {
       finalStatus = 'received';
     }
     
-    const orderData: any = {
+    const orderData = {
       ...currentOrder,
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
-      order_type: currentOrder.type,
-      sub_total: orderTotal,
-      gst: tax,
+      subtotal: orderTotal,
+      tax: tax,
       total: totalWithTax,
       status: finalStatus,
-      phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
-      address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
-      table_number: currentOrder.table,
-      seat_numbers: currentOrder.seats
+      phone_no: orderType === 'delivery' ? deliveryPhone : currentOrder.phone_no,
+      address: orderType === 'delivery' ? deliveryAddress : currentOrder.address,
+      table: currentOrder.table,
+      seats: currentOrder.seats,
     };
 
     try {
        const result = isNewOrder
-        ? await createOrder(orderData)
-        : await updateOrderStatus(currentOrder.id, finalStatus, orderData);
+        ? await createOrder({
+            order_type: orderData.type,
+            sub_total: orderData.subtotal,
+            gst: orderData.tax,
+            total: orderData.total,
+            status: finalStatus,
+            items: orderData.items,
+            phone_no: orderData.phone_no,
+            address: orderData.address,
+            table_number: orderData.table,
+            seat_numbers: orderData.seats,
+        })
+        : await updateOrderStatus(currentOrder.id, finalStatus, {
+            items: orderData.items,
+            sub_total: orderData.subtotal,
+            gst: orderData.tax,
+            total: orderData.total,
+        });
 
       if (result && result.length > 0) {
           const newOrder = result[0];
@@ -408,12 +423,8 @@ export default function PosPage() {
           };
           setCurrentOrder(formattedOrder);
           
-          const allOrders = await getOrders();
-          setAllOrders(allOrders);
-          
-          if (isNewOrder && orderType === 'delivery') {
-            setDeliveryAddress('');
-            setDeliveryPhone('');
+          if (isNewOrder) {
+            handleClearOrder();
           }
 
           toast({ title: "Order Sent", description: `The order has been successfully sent to the kitchen.` });

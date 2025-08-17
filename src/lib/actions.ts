@@ -182,10 +182,34 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   const updatePayload: { [key: string]: any } = { status, ...orderData };
 
   // Supabase expects columns to match exactly, so remove any client-side properties
+  // that might be in the orderData object but not in the database table.
   delete updatePayload.id;
   delete updatePayload.orderNumber;
-  delete updatePayload.type;
-  delete updatePayload.timestamp;
+  // Make sure keys match database column names
+  if (updatePayload.type) {
+    updatePayload.order_type = updatePayload.type;
+    delete updatePayload.type;
+  }
+   if (updatePayload.table) {
+    updatePayload.table_number = updatePayload.table;
+    delete updatePayload.table;
+  }
+  if (updatePayload.seats) {
+    updatePayload.seat_numbers = updatePayload.seats;
+    delete updatePayload.seats;
+  }
+  if (updatePayload.timestamp) {
+    updatePayload.date = updatePayload.timestamp;
+    delete updatePayload.timestamp;
+  }
+   if (updatePayload.subtotal) {
+    updatePayload.sub_total = updatePayload.subtotal;
+    delete updatePayload.subtotal;
+  }
+   if (updatePayload.tax) {
+    updatePayload.gst = updatePayload.tax;
+    delete updatePayload.tax;
+  }
   
   const { data, error } = await supabaseAdmin
     .from('orders')
