@@ -48,12 +48,13 @@ interface OrderItem extends MenuItem {
   quantity: number;
 }
 
-const statusColors: Record<Order['status'] | 'confirmed', string> = {
+const statusColors: Record<Order['status'], string> = {
   received: 'bg-blue-500',
   preparing: 'bg-yellow-500',
   ready: 'bg-green-500',
   completed: 'bg-gray-500',
   confirmed: 'bg-purple-500',
+  unconfirmed: 'bg-gray-400'
 };
 
 const ITEMS_PER_PAGE = 15;
@@ -173,7 +174,7 @@ export default function PosPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentOrder]);
+  }, []); // Removed currentOrder from dependency array to avoid re-subscribing on every change
 
   const orderItems = currentOrder?.items.map(orderItem => {
     const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
@@ -250,7 +251,7 @@ export default function PosPage() {
 
 
  const handleAddToOrder = (item: MenuItem) => {
-    const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'confirmed');
+    const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'received');
     if (isOrderSent) {
       setPortionSelectionItem(null);
       return;
@@ -266,7 +267,7 @@ export default function PosPage() {
            newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
        }
        
-       const orderStatus = prevOrder?.status === 'ready' ? 'ready' : 'unconfirmed';
+       const orderStatus = prevOrder?.status === 'confirmed' ? 'confirmed' : 'unconfirmed';
 
        if (prevOrder) {
            return { ...prevOrder, items: newItems, status: orderStatus };
@@ -291,7 +292,7 @@ export default function PosPage() {
   };
 
   const handleQuantityChange = (itemName: string, portion: string | undefined, newQuantity: number) => {
-     const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'confirmed');
+     const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'received');
      if (isOrderSent) return;
     
     setCurrentOrder(prevOrder => {
@@ -321,6 +322,10 @@ export default function PosPage() {
       setSelectedTable(null);
       setSelectedSeats([]);
       setGuestCount(null);
+    }
+    if (orderType === 'delivery') {
+      setDeliveryAddress('');
+      setDeliveryPhone('');
     }
   };
   
@@ -360,32 +365,29 @@ export default function PosPage() {
     }
 
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
+    let finalStatus: Order['status'] = 'received';
+    if (!isNewOrder && currentOrder.status === 'ready') {
+      finalStatus = 'received';
+    }
     
     const orderData: any = {
+      ...currentOrder,
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
       order_type: currentOrder.type,
       sub_total: orderTotal,
       gst: tax,
       total: totalWithTax,
-      status: 'received', // Always send as 'received' to KDS
+      status: finalStatus,
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
+      table_number: currentOrder.table,
+      seat_numbers: currentOrder.seats
     };
-    
-    if (currentOrder.type === 'dine-in') {
-      orderData.table_number = currentOrder.table;
-      orderData.seat_numbers = currentOrder.seats;
-    }
 
     try {
        const result = isNewOrder
         ? await createOrder(orderData)
-        : await updateOrderStatus(currentOrder.id, 'received', {
-            items: orderData.items,
-            sub_total: orderData.sub_total,
-            gst: orderData.gst,
-            total: orderData.total,
-        });
+        : await updateOrderStatus(currentOrder.id, finalStatus, orderData);
 
       if (result && result.length > 0) {
           const newOrder = result[0];
@@ -400,6 +402,9 @@ export default function PosPage() {
             status: newOrder.status,
             phone_no: newOrder.phone_no,
             address: newOrder.address,
+            total: newOrder.total,
+            subtotal: newOrder.sub_total,
+            tax: newOrder.gst,
           };
           setCurrentOrder(formattedOrder);
           
@@ -431,11 +436,9 @@ export default function PosPage() {
       try {
         await updateOrderStatus(orderToBill.id, 'completed');
         
-        // Fetch fresh orders to update the entire state
         const updatedOrders = await getOrders();
         setAllOrders(updatedOrders);
 
-        // Set the bill for display and clear the current order if it was the one being billed
         setBillOrder({ ...orderToBill, status: 'completed' }); 
         setIsBillVisible(true);
         
@@ -467,6 +470,7 @@ export default function PosPage() {
     setCurrentOrder(order);
     setSelectedTable(order.table || null);
     setSelectedSeats(order.seats || []);
+    setGuestCount(order.seats?.length || null);
     setOrderType('dine-in');
     
     const url = new URL(window.location.href);
@@ -637,7 +641,7 @@ export default function PosPage() {
             <DialogHeader>
                 <DialogTitle>How many guests for Table {selectedTable}?</DialogTitle>
                 <DialogDescription>
-                    Select the number of guests. Selecting all {MAX_SEATS_PER_TABLE} will book the whole table.
+                    Select the number of guests. Selecting all {availableSeatsForSelectedTable.length} will book the whole table.
                 </DialogDescription>
             </DialogHeader>
             <div className="py-4">
@@ -730,7 +734,7 @@ export default function PosPage() {
                         <span className="text-sm text-muted-foreground">({selectedSeats.length}/{guestCount} selected)</span>
                       </div>
                     )}
-                    {selectedTable && guestCount && selectedSeats.length === guestCount && (
+                    {selectedTable && guestCount && selectedSeats.length >= guestCount && (
                         <div className="flex items-center gap-2 text-sm">
                             <Users className="h-4 w-4 text-muted-foreground" />
                             <span>Table {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
@@ -768,7 +772,7 @@ export default function PosPage() {
                                       <Badge className={`${statusColors[order.status]} text-white`}>
                                           {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                                       </Badge>
-                                      <Button size="sm" onClick={() => setCurrentOrder(order)}>View Order</Button>
+                                      <Button size="sm" onClick={() => handleViewTableOrder(order)}>View Order</Button>
                                     </div>
                                 </div>
                             ))}
@@ -948,5 +952,3 @@ export default function PosPage() {
     </div>
   );
 }
-
-    
