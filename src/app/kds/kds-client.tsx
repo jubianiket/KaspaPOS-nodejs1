@@ -51,7 +51,7 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
 
   const handleStatusUpdate = async (orderId: string, newStatus: Order['status']) => {
      try {
-      await updateOrderStatus(orderId, newStatus);
+      await updateOrderStatus(orderId, { status: newStatus });
       // The realtime subscription will handle the UI update, but we can optimistically update here too.
        if (newStatus === 'completed') {
            setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
