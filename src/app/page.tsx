@@ -474,6 +474,16 @@ export default function PosPage() {
             setSelectedSeats([]); // Clear seats for new selection
         }
         setIsGuestModalOpen(false);
+        // This is the fix: create a new temporary order to show the menu
+        setCurrentOrder({
+            id: `temp-${Date.now()}`,
+            orderNumber: 0,
+            items: [],
+            status: 'received', // Placeholder, won't be saved yet
+            timestamp: new Date().toISOString(),
+            type: 'dine-in',
+            table: selectedTable,
+        });
     }
   };
 
