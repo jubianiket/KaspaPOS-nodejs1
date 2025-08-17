@@ -110,7 +110,11 @@ export default function PosPage() {
           if (!occupied[order.table]) {
             occupied[order.table] = [];
           }
-          occupied[order.table].push(...order.seats!);
+          order.seats.forEach(seat => {
+            if (!occupied[order.table].includes(seat)) {
+              occupied[order.table].push(seat);
+            }
+          });
         }
       });
     return occupied;
@@ -260,34 +264,35 @@ export default function PosPage() {
 
  const handleAddToOrder = (item: MenuItem) => {
     setCurrentOrder((prevOrder) => {
-       const newItems = prevOrder ? [...prevOrder.items] : [];
-       const existingItemIndex = newItems.findIndex(i => i.name === item.name && i.portion === item.portion);
+        const newItems = prevOrder ? [...prevOrder.items] : [];
+        const existingItemIndex = newItems.findIndex(i => i.name === item.name && i.portion === item.portion);
 
-       if (existingItemIndex > -1) {
-           newItems[existingItemIndex].quantity += 1;
-       } else {
-           newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
-       }
-       
-       const isExistingOrder = prevOrder && !String(prevOrder.id).startsWith('temp-');
-       const orderStatus = isExistingOrder ? 'unconfirmed' : (prevOrder?.status === 'confirmed' ? 'confirmed' : 'unconfirmed');
+        if (existingItemIndex > -1) {
+            newItems[existingItemIndex].quantity += 1;
+        } else {
+            newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
+        }
 
-       if (prevOrder) {
-           return { ...prevOrder, items: newItems, status: orderStatus };
-       }
-       
-       return {
-           id: `temp-${Date.now()}`,
-           orderNumber: 0,
-           items: newItems,
-           status: 'unconfirmed',
-           timestamp: new Date().toISOString(),
-           type: orderType as 'dine-in' | 'delivery',
-           address: orderType === 'delivery' ? deliveryAddress : undefined,
-           phone_no: orderType === 'delivery' ? deliveryPhone : undefined,
-           table: orderType === 'dine-in' ? selectedTable : undefined,
-           seats: orderType === 'dine-in' ? selectedSeats : undefined,
-       }
+        // If it's an existing order (already sent to KDS), mark it as unconfirmed to require re-confirmation.
+        const isExistingOrder = prevOrder && !String(prevOrder.id).startsWith('temp-');
+        const newStatus: Order['status'] = isExistingOrder ? 'unconfirmed' : (prevOrder?.status || 'unconfirmed');
+
+        if (prevOrder) {
+            return { ...prevOrder, items: newItems, status: newStatus };
+        }
+        
+        return {
+            id: `temp-${Date.now()}`,
+            orderNumber: 0,
+            items: newItems,
+            status: 'unconfirmed',
+            timestamp: new Date().toISOString(),
+            type: orderType as 'dine-in' | 'delivery',
+            address: orderType === 'delivery' ? deliveryAddress : undefined,
+            phone_no: orderType === 'delivery' ? deliveryPhone : undefined,
+            table: orderType === 'dine-in' ? selectedTable : undefined,
+            seats: orderType === 'dine-in' ? selectedSeats : undefined,
+        };
     });
     setPortionSelectionItem(null);
     if (isMobile) {
@@ -296,18 +301,6 @@ export default function PosPage() {
   };
 
   const handleQuantityChange = (itemName: string, portion: string | undefined, newQuantity: number) => {
-     const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'received');
-     if (isOrderSent) {
-        setCurrentOrder(prevOrder => {
-            if (!prevOrder) return null;
-            let updatedItems = prevOrder.items.map(item =>
-                item.name === itemName && item.portion === portion ? { ...item, quantity: newQuantity } : item
-            );
-            return {...prevOrder, items: updatedItems, status: 'unconfirmed'}
-        });
-        return;
-     };
-    
     setCurrentOrder(prevOrder => {
         if (!prevOrder) return null;
         
@@ -324,8 +317,12 @@ export default function PosPage() {
             handleClearOrder();
             return null;
         }
+        
+        // If it's an existing order, mark it as unconfirmed.
+        const isExistingOrder = !String(prevOrder.id).startsWith('temp-');
+        const newStatus: Order['status'] = isExistingOrder ? 'unconfirmed' : prevOrder.status;
 
-        return { ...prevOrder, items: updatedItems };
+        return { ...prevOrder, items: updatedItems, status: newStatus };
     });
   };
   
@@ -390,12 +387,8 @@ export default function PosPage() {
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
       table_number: currentOrder.table,
+      seats: currentOrder.seats,
     };
-    
-    // Add seats to the payload items for dine-in
-    if (currentOrder.type === 'dine-in' && currentOrder.seats) {
-        orderPayload.items.push({ seats: currentOrder.seats });
-    }
     
     try {
       const result = isNewOrder
@@ -416,7 +409,7 @@ export default function PosPage() {
             total: result.total,
             subtotal: result.sub_total,
             tax: result.gst,
-            seats: result.items.find((i: any) => i.seats)?.seats || [],
+            seats: result.seats,
           };
           
           if (isNewOrder) {
@@ -449,19 +442,14 @@ export default function PosPage() {
         setBillOrder({ ...orderToBill, status: 'completed' }); 
         setIsBillVisible(true);
         
-        // Find if there are other orders for the same table
         const otherOrdersOnTable = allOrders.some(
           o => o.table === orderToBill.table && o.id !== orderToBill.id && o.status !== 'completed'
         );
 
         if (currentOrder && currentOrder.id === orderToBill.id) {
-           // If there are other orders on the same table, don't clear the whole order.
-           // This logic might need refinement based on desired multi-order table behavior.
-           // For now, we clear if it's the only active order for that table.
            if (!otherOrdersOnTable) {
                handleClearOrder();
            } else {
-               // Just remove the billed order from the current view
                setCurrentOrder(null);
            }
         }
@@ -812,12 +800,12 @@ export default function PosPage() {
              {orderType === 'table-view' && (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {tableNumbers.map(tableNumber => {
-                    const tableOrder = activeOrders.find(o => o.type === 'dine-in' && o.table === tableNumber);
+                    const tableOrders = activeOrders.filter(o => o.type === 'dine-in' && o.table === tableNumber);
                     return (
                       <TableCard 
                         key={tableNumber}
                         tableNumber={tableNumber}
-                        order={tableOrder}
+                        orders={tableOrders}
                         onViewOrder={handleViewTableOrder}
                         onGenerateBill={handleGenerateBill}
                         onNewOrder={handleNewOrderFromTable}
@@ -977,5 +965,7 @@ export default function PosPage() {
     </div>
   );
 }
+
+    
 
     

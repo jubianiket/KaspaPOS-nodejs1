@@ -8,10 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Separator } from '../ui/separator';
 
 interface TableCardProps {
   tableNumber: number;
-  order?: Order;
+  orders: Order[];
   onViewOrder: (order: Order) => void;
   onGenerateBill: (order: Order) => void;
   onNewOrder: (tableNumber: number) => void;
@@ -22,42 +24,59 @@ const statusStyles: Record<Order['status'], { border: string; bg: string; text: 
   preparing: { border: 'border-yellow-500', bg: 'bg-yellow-500/10', text: 'text-yellow-600 dark:text-yellow-400' },
   ready: { border: 'border-green-500', bg: 'bg-green-500/10', text: 'text-green-600 dark:text-green-400' },
   completed: { border: 'border-gray-500', bg: 'bg-gray-500/10', text: 'text-gray-600 dark:text-gray-400' },
+  unconfirmed: { border: 'border-gray-400', bg: 'bg-gray-400/10', text: 'text-gray-500 dark:text-gray-400' },
+  confirmed: { border: 'border-purple-500', bg: 'bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400' },
 };
 
-export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill, onNewOrder }: TableCardProps) {
+const getHighestPriorityStatus = (orders: Order[]) => {
+    if (!orders || orders.length === 0) return null;
+    const priority: Order['status'][] = ['ready', 'preparing', 'received', 'confirmed'];
+    for (const p of priority) {
+        const order = orders.find(o => o.status === p);
+        if (order) return order.status;
+    }
+    return orders[0].status;
+}
+
+
+export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, onNewOrder }: TableCardProps) {
   const [time, setTime] = React.useState('');
 
+  const latestOrder = orders.length > 0 ? orders.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0] : null;
+
   React.useEffect(() => {
-    if (!order?.timestamp) return;
-    const update = () => setTime(formatDistanceToNow(new Date(order.timestamp), { addSuffix: true }));
+    if (!latestOrder?.timestamp) return;
+    const update = () => setTime(formatDistanceToNow(new Date(latestOrder.timestamp), { addSuffix: true }));
     update();
     const timer = setInterval(update, 10000);
     return () => clearInterval(timer);
-  }, [order?.timestamp]);
+  }, [latestOrder?.timestamp]);
 
-  const statusStyle = order ? statusStyles[order.status] : null;
+  const overallStatus = getHighestPriorityStatus(orders);
+  const statusStyle = overallStatus ? statusStyles[overallStatus] : null;
 
+  const totalSeats = latestOrder?.seats?.length || 0;
+  
   return (
     <Card className={cn(
       "flex flex-col justify-between",
-      order ? `${statusStyle?.border} border-t-4` : 'border-dashed'
+      orders.length > 0 ? `${statusStyle?.border} border-t-4` : 'border-dashed'
     )}>
       <CardHeader>
         <CardTitle className={cn(
           "flex justify-between items-center font-headline",
-           order ? statusStyle?.text : 'text-muted-foreground'
+           orders.length > 0 ? statusStyle?.text : 'text-muted-foreground'
         )}>
           <span>Table {tableNumber}</span>
-          {order && <Badge variant="outline">{order.status}</Badge>}
+          {overallStatus && <Badge variant="outline">{overallStatus}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-grow">
-        {order ? (
+        {orders.length > 0 ? (
           <div className="text-sm space-y-1">
-            <p className="text-muted-foreground">Order #{order.orderNumber}</p>
-            <p className="font-semibold">Rs.{order.total?.toFixed(2)}</p>
-             <p className="text-xs text-muted-foreground">Seats: {order.seats?.join(', ')}</p>
-            <p className="text-xs text-muted-foreground">{time}</p>
+             <p className="font-semibold">{orders.length} Active Order{orders.length > 1 ? 's' : ''}</p>
+             <p className="text-xs text-muted-foreground">{totalSeats} Guest{totalSeats > 1 ? 's' : ''}</p>
+             <p className="text-xs text-muted-foreground">Last updated {time}</p>
           </div>
         ) : (
           <div className="flex items-center justify-center h-full">
@@ -66,25 +85,33 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill, onN
         )}
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
-        {order ? (
-          <>
-            <Button
-              className="w-full"
-              variant="outline"
-              onClick={() => onViewOrder(order)}
-            >
-              Add / View Order
-            </Button>
-            {order.status === 'ready' && (
-              <Button
-                className="w-full"
-                variant="default"
-                onClick={() => onGenerateBill(order)}
-              >
-                Generate Bill
-              </Button>
-            )}
-          </>
+        {orders.length > 0 ? (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button className="w-full" variant="outline">View Orders</Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-2">
+                <div className="space-y-2">
+                    {orders.map(order => (
+                        <div key={order.id}>
+                            <div className="flex justify-between items-center">
+                                <p className="font-semibold text-sm">Order #{order.orderNumber}</p>
+                                <Badge variant="secondary" className="text-xs">{order.status}</Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">Seats: {order.seats?.join(', ')}</p>
+                            <p className="text-sm font-medium">Rs.{order.total?.toFixed(2)}</p>
+                            <div className="flex gap-2 mt-2">
+                               <Button size="sm" variant="outline" className="w-full h-8" onClick={() => onViewOrder(order)}>View</Button>
+                               {order.status === 'ready' && (
+                                 <Button size="sm" className="w-full h-8" onClick={() => onGenerateBill(order)}>Bill</Button>
+                               )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </PopoverContent>
+          </Popover>
+
         ) : (
             <Button
                 className="w-full"
@@ -98,3 +125,6 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill, onN
     </Card>
   );
 }
+
+
+    
