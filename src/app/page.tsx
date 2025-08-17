@@ -64,7 +64,7 @@ export default function PosPage() {
   const [loading, setLoading] = React.useState(true);
   const [activeCategory, setActiveCategory] = React.useState('All');
   const [currentOrder, setCurrentOrder] = React.useState<Order | null>(null);
-  const [orderType, setOrderType] = React.useState<'dine-in' | 'delivery' | 'active-orders' | 'table-view'>('dine-in');
+  const [orderType, setOrderType] = React.useState<'table-view' | 'delivery' | 'active-orders'>('table-view');
   const [selectedTable, setSelectedTable] = React.useState<number | null>(null);
   const [selectedSeats, setSelectedSeats] = React.useState<number[]>([]);
   const [guestCount, setGuestCount] = React.useState<number | null>(null);
@@ -90,8 +90,8 @@ export default function PosPage() {
     const tab = searchParams.get('tab');
     if (tab === 'active-orders') {
       setOrderType('active-orders');
-    } else if (tab === 'table-view') {
-        setOrderType('table-view');
+    } else {
+      setOrderType('table-view');
     }
   }, [searchParams]);
 
@@ -283,12 +283,10 @@ export default function PosPage() {
             id: `temp-${Date.now()}`,
             orderNumber: 0,
             items: newItems,
-            status: 'received', // New orders are 'received' by default now
+            status: 'received', 
             timestamp: new Date().toISOString(),
-            type: orderType as 'dine-in' | 'delivery',
-            address: orderType === 'delivery' ? deliveryAddress : undefined,
-            phone_no: orderType === 'delivery' ? deliveryPhone : undefined,
-            table: orderType === 'dine-in' ? selectedTable : undefined,
+            type: 'dine-in',
+            table: selectedTable,
         };
     });
     setPortionSelectionItem(null);
@@ -321,11 +319,9 @@ export default function PosPage() {
   
   const handleClearOrder = () => {
     setCurrentOrder(null);
-    if(orderType === 'dine-in') {
-      setSelectedTable(null);
-      setSelectedSeats([]);
-      setGuestCount(null);
-    }
+    setSelectedTable(null);
+    setSelectedSeats([]);
+    setGuestCount(null);
     if (orderType === 'delivery') {
       setDeliveryAddress('');
       setDeliveryPhone('');
@@ -345,12 +341,12 @@ export default function PosPage() {
       return;
     }
     
-    if (orderType === 'delivery' && (!deliveryPhone || !deliveryAddress)) {
+    if (currentOrder.type === 'delivery' && (!deliveryPhone || !deliveryAddress)) {
       toast({ variant: "destructive", title: "Missing Information", description: "Please enter phone and address for delivery orders." });
       return;
     }
     
-    if (orderType === 'dine-in' && (!selectedTable || (guestCount && selectedSeats.length === 0) )) {
+    if (currentOrder.type === 'dine-in' && (!selectedTable || (guestCount && selectedSeats.length === 0) )) {
       toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seats for dine-in orders." });
       return;
     }
@@ -437,7 +433,7 @@ export default function PosPage() {
   
   const handleNewOrder = () => {
     handleClearOrder();
-    setOrderType('dine-in');
+    setOrderType('table-view');
   }
   
   const handleViewTableOrder = (order: Order) => {
@@ -456,10 +452,10 @@ export default function PosPage() {
     }, [] as number[]);
     setSelectedSeats(allSeats);
     setGuestCount(allSeats.length || null);
-    setOrderType('dine-in');
+    setOrderType('table-view');
     
     const url = new URL(window.location.href);
-    url.searchParams.delete('tab');
+    url.searchParams.set('tab', 'table-view');
     router.replace(url.toString(), { scroll: false });
   };
   
@@ -489,9 +485,9 @@ export default function PosPage() {
   };
 
   const handleNewOrderFromTable = (tableNumber: number) => {
-    setOrderType('dine-in');
+    setOrderType('table-view');
     const url = new URL(window.location.href);
-    url.searchParams.delete('tab');
+    url.searchParams.set('tab', 'table-view');
     router.replace(url.toString(), { scroll: false });
     handleTableSelection(tableNumber);
   }
@@ -573,6 +569,8 @@ export default function PosPage() {
      </div>
   );
 
+  const isMenuVisible = !!currentOrder;
+
   return (
     <div className="lg:grid lg:grid-cols-[1fr_380px] h-screen">
       {isBillVisible && billOrder && (
@@ -637,9 +635,9 @@ export default function PosPage() {
                  <div className="flex flex-col items-center gap-2 w-full sm:w-auto">
                     <Button onClick={handleNewOrder} className="w-full">New Order</Button>
                     <Tabs value={orderType} onValueChange={(v) => {
-                    const newOrderType = v as 'dine-in' | 'delivery' | 'active-orders' | 'table-view';
+                    const newOrderType = v as 'table-view' | 'delivery' | 'active-orders';
                     setOrderType(newOrderType);
-                    if (newOrderType === 'dine-in' || newOrderType === 'delivery') {
+                    if (newOrderType === 'delivery') {
                         handleClearOrder();
                     }
                     const url = new URL(window.location.href);
@@ -650,8 +648,7 @@ export default function PosPage() {
                     }
                     router.replace(url.toString(), { scroll: false });
                     }} className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto lg:h-10">
-                        <TabsTrigger value="dine-in" className="h-12 lg:h-auto">Dine In</TabsTrigger>
+                    <TabsList className="grid w-full grid-cols-3 h-auto lg:h-10">
                         <TabsTrigger value="table-view" className="h-12 lg:h-auto">Table View</TabsTrigger>
                         <TabsTrigger value="delivery" className="h-12 lg:h-auto">Delivery</TabsTrigger>
                         <TabsTrigger value="active-orders" className="h-12 lg:h-auto">Active Orders</TabsTrigger>
@@ -663,58 +660,6 @@ export default function PosPage() {
          >
           <div className="space-y-4 lg:space-y-6 flex-1 flex flex-col min-h-0">
 
-            {orderType === 'dine-in' && (
-              <>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <div className="flex items-center gap-2">
-                      <Label>Table:</Label>
-                      <Select value={selectedTable ? String(selectedTable) : ''} onValueChange={(val) => handleTableSelection(parseInt(val, 10))} disabled={!!currentOrder}>
-                      <SelectTrigger className="w-[120px]">
-                          <SelectValue placeholder="Select" />
-                      </SelectTrigger>
-                      <SelectContent>
-                          {tableNumbers.map(table => (
-                          <SelectItem key={table} value={String(table)}>
-                              Table {table}
-                          </SelectItem>
-                          ))}
-                      </SelectContent>
-                      </Select>
-                    </div>
-                    {selectedTable && guestCount && selectedSeats.length < guestCount && (
-                      <div className="flex items-center gap-2">
-                        <Label>Seats:</Label>
-                         <ToggleGroup 
-                            type="multiple" 
-                            variant="outline" 
-                            value={selectedSeats.map(String)} 
-                            onValueChange={handleSeatSelection}
-                            disabled={!!currentOrder}
-                         >
-                            {availableSeatsForSelectedTable.map(seat => (
-                              <ToggleGroupItem 
-                                key={seat} 
-                                value={String(seat)}
-                                disabled={occupiedTableSeats[selectedTable]?.includes(seat)}
-                                aria-label={`Toggle seat ${seat}`}
-                              >
-                                {seat}
-                              </ToggleGroupItem>
-                            ))}
-                        </ToggleGroup>
-                        <span className="text-sm text-muted-foreground">({selectedSeats.length}/{guestCount} selected)</span>
-                      </div>
-                    )}
-                    {selectedTable && guestCount && selectedSeats.length >= guestCount && (
-                        <div className="flex items-center gap-2 text-sm">
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                            <span>Table {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
-                        </div>
-                    )}
-                </div>
-              </>
-            )}
-            
             {orderType === 'active-orders' && (
                 <Card>
                     <CardContent className="pt-6 max-h-96 overflow-y-auto">
@@ -755,7 +700,7 @@ export default function PosPage() {
                 </Card>
             )}
 
-             {orderType === 'table-view' && (
+             {orderType === 'table-view' && !isMenuVisible && (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {tableNumbers.map(tableNumber => {
                     const tableOrders = activeOrders.filter(o => o.type === 'dine-in' && o.table === tableNumber);
@@ -773,7 +718,7 @@ export default function PosPage() {
                 </div>
             )}
 
-            {orderType === 'delivery' && (
+            {orderType === 'delivery' && !isMenuVisible && (
                 <Card>
                     <CardContent className="pt-6">
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -786,12 +731,21 @@ export default function PosPage() {
                                 <Textarea id="address" placeholder="Enter delivery address" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} className="text-sm" />
                             </div>
                         </div>
+                         <Button onClick={() => setCurrentOrder({ id: `temp-${Date.now()}`, orderNumber: 0, items: [], status: 'received', timestamp: new Date().toISOString(), type: 'delivery' })} className="mt-4">
+                            Start Delivery Order
+                         </Button>
                     </CardContent>
                 </Card>
             )}
 
-            {(orderType === 'dine-in' || orderType === 'delivery') && (
+            {(isMenuVisible) && (
               <div className="flex-1 flex flex-col min-h-0 space-y-4">
+                 {currentOrder?.type === 'dine-in' && (
+                    <div className="flex items-center gap-2 text-sm">
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <span>Table {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
+                    </div>
+                )}
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1">
                     <div className="relative">
