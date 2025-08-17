@@ -30,7 +30,7 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
           console.log('Change received!', payload);
           const fetchAndSetOrders = async () => {
             const allOrders = await getOrders();
-            // In KDS, we don't show orders that are already completed by the kitchen.
+            // In KDS, we don't show orders that are already completed (billed) by the cashier.
             const activeKdsOrders = allOrders.filter(o => o.status !== 'completed');
             setOrders(activeKdsOrders);
           };
@@ -53,11 +53,7 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
      try {
       await updateOrderStatus(orderId, { status: newStatus });
       // The realtime subscription will handle the UI update, but we can optimistically update here too.
-       if (newStatus === 'completed') {
-           setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
-       } else {
-           setOrders(prevOrders => prevOrders.map(o => o.id === orderId ? {...o, status: newStatus} : o));
-       }
+       setOrders(prevOrders => prevOrders.map(o => o.id === orderId ? {...o, status: newStatus} : o));
     } catch (error) {
       toast({
         variant: "destructive",
@@ -81,5 +77,3 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
     </PageLayout>
   );
 }
-
-    

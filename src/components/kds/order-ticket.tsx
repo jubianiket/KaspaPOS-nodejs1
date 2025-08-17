@@ -57,8 +57,8 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
         );
       case 'ready':
          return (
-          <Button className="w-full" variant="default" onClick={() => handleStatusChange('completed')}>
-            <CheckCheck className="mr-2 h-4 w-4" /> Mark as Served
+          <Button className="w-full" variant="default" disabled>
+            <CheckCheck className="mr-2 h-4 w-4" /> Ready for Pickup
           </Button>
         );
       case 'completed':
