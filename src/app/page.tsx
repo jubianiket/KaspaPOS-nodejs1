@@ -159,7 +159,6 @@ export default function PosPage() {
                     orderNumber: updatedOrder.id,
                     type: updatedOrder.order_type,
                     table: updatedOrder.table_number,
-                    seats: updatedOrder.items.find((i: any) => i.seats)?.seats || [],
                     items: updatedOrder.items,
                     timestamp: updatedOrder.date,
                     status: updatedOrder.status,
@@ -168,6 +167,7 @@ export default function PosPage() {
                     total: updatedOrder.total,
                     subtotal: updatedOrder.sub_total,
                     tax: updatedOrder.gst,
+                    seats: updatedOrder.items.find((i: any) => i.seats)?.seats || [],
                  };
                  if (currentOrder?.id === formattedOrder.id) {
                     setCurrentOrder(formattedOrder);
@@ -259,12 +259,6 @@ export default function PosPage() {
 
 
  const handleAddToOrder = (item: MenuItem) => {
-    const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'received');
-    if (isOrderSent) {
-      setPortionSelectionItem(null);
-      return;
-    }
-    
     setCurrentOrder((prevOrder) => {
        const newItems = prevOrder ? [...prevOrder.items] : [];
        const existingItemIndex = newItems.findIndex(i => i.name === item.name && i.portion === item.portion);
@@ -275,11 +269,13 @@ export default function PosPage() {
            newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
        }
        
-       const orderStatus = prevOrder?.status === 'confirmed' ? 'confirmed' : 'unconfirmed';
+       const isExistingOrder = prevOrder && !String(prevOrder.id).startsWith('temp-');
+       const orderStatus = isExistingOrder ? 'unconfirmed' : (prevOrder?.status === 'confirmed' ? 'confirmed' : 'unconfirmed');
 
        if (prevOrder) {
            return { ...prevOrder, items: newItems, status: orderStatus };
        }
+       
        return {
            id: `temp-${Date.now()}`,
            orderNumber: 0,
@@ -301,7 +297,16 @@ export default function PosPage() {
 
   const handleQuantityChange = (itemName: string, portion: string | undefined, newQuantity: number) => {
      const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'received');
-     if (isOrderSent) return;
+     if (isOrderSent) {
+        setCurrentOrder(prevOrder => {
+            if (!prevOrder) return null;
+            let updatedItems = prevOrder.items.map(item =>
+                item.name === itemName && item.portion === portion ? { ...item, quantity: newQuantity } : item
+            );
+            return {...prevOrder, items: updatedItems, status: 'unconfirmed'}
+        });
+        return;
+     };
     
     setCurrentOrder(prevOrder => {
         if (!prevOrder) return null;
@@ -373,10 +378,9 @@ export default function PosPage() {
     }
 
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
-    
-    let finalStatus: Order['status'] = isNewOrder ? 'received' : (currentOrder.status === 'ready' ? 'received' : currentOrder.status);
+    let finalStatus: Order['status'] = 'received';
 
-    const orderPayload = {
+    const orderPayload: any = {
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: item.price, portion: item.portion })),
       sub_total: orderTotal,
       gst: tax,
@@ -386,8 +390,12 @@ export default function PosPage() {
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
       table_number: currentOrder.table,
-      seats: currentOrder.seats, // Include seats in the payload
     };
+    
+    // Add seats to the payload items for dine-in
+    if (currentOrder.type === 'dine-in' && currentOrder.seats) {
+        orderPayload.items.push({ seats: currentOrder.seats });
+    }
     
     try {
       const result = isNewOrder
@@ -400,7 +408,6 @@ export default function PosPage() {
             orderNumber: result.id,
             type: result.order_type,
             table: result.table_number,
-            seats: result.items.find((i: any) => i.seats)?.seats || [],
             items: result.items,
             timestamp: result.date,
             status: result.status,
@@ -409,6 +416,7 @@ export default function PosPage() {
             total: result.total,
             subtotal: result.sub_total,
             tax: result.gst,
+            seats: result.items.find((i: any) => i.seats)?.seats || [],
           };
           
           if (isNewOrder) {
@@ -441,9 +449,23 @@ export default function PosPage() {
         setBillOrder({ ...orderToBill, status: 'completed' }); 
         setIsBillVisible(true);
         
+        // Find if there are other orders for the same table
+        const otherOrdersOnTable = allOrders.some(
+          o => o.table === orderToBill.table && o.id !== orderToBill.id && o.status !== 'completed'
+        );
+
         if (currentOrder && currentOrder.id === orderToBill.id) {
-          handleClearOrder();
+           // If there are other orders on the same table, don't clear the whole order.
+           // This logic might need refinement based on desired multi-order table behavior.
+           // For now, we clear if it's the only active order for that table.
+           if (!otherOrdersOnTable) {
+               handleClearOrder();
+           } else {
+               // Just remove the billed order from the current view
+               setCurrentOrder(null);
+           }
         }
+
 
         if(isMobile) setIsOrderSheetOpen(false);
       } catch (error) {
@@ -955,3 +977,5 @@ export default function PosPage() {
     </div>
   );
 }
+
+    
