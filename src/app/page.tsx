@@ -467,12 +467,7 @@ export default function PosPage() {
   
   const handleGuestCountSubmit = () => {
     if (guestCount) {
-        if (guestCount === availableSeatsForSelectedTable.length) {
-            // Auto-select all seats if max guests are chosen
-            setSelectedSeats(availableSeatsForSelectedTable);
-        } else {
-            setSelectedSeats([]); // Clear seats for new selection
-        }
+        setSelectedSeats(availableSeatsForSelectedTable.slice(0, guestCount));
         setIsGuestModalOpen(false);
         // This is the fix: create a new temporary order to show the menu
         setCurrentOrder({
@@ -616,7 +611,7 @@ export default function PosPage() {
             <DialogHeader>
                 <DialogTitle>How many guests for Table {selectedTable}?</DialogTitle>
                 <DialogDescription>
-                    Select the number of guests. Selecting all {availableSeatsForSelectedTable.length} will book the whole table.
+                    Select the number of guests.
                 </DialogDescription>
             </DialogHeader>
             <div className="py-4">
