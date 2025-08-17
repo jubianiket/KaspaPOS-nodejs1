@@ -318,7 +318,6 @@ export default function PosPage() {
             return null;
         }
         
-        // If it's an existing order, mark it as unconfirmed.
         const isExistingOrder = !String(prevOrder.id).startsWith('temp-');
         const newStatus: Order['status'] = isExistingOrder ? 'unconfirmed' : prevOrder.status;
 
@@ -376,8 +375,13 @@ export default function PosPage() {
 
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
     let finalStatus: Order['status'] = 'received';
+    
+    // When updating an existing order that was ready, revert its status to received.
+    if (!isNewOrder && currentOrder.status === 'ready') {
+      finalStatus = 'received';
+    }
 
-    const orderPayload: any = {
+    const orderPayload = {
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: item.price, portion: item.portion })),
       sub_total: orderTotal,
       gst: tax,
@@ -447,11 +451,7 @@ export default function PosPage() {
         );
 
         if (currentOrder && currentOrder.id === orderToBill.id) {
-           if (!otherOrdersOnTable) {
-               handleClearOrder();
-           } else {
-               setCurrentOrder(null);
-           }
+           setCurrentOrder(null);
         }
 
 
@@ -560,7 +560,7 @@ export default function PosPage() {
         
         {currentOrder && currentOrder.items.length > 0 && (
           <footer className="p-4 lg:p-6 border-t bg-card space-y-4">
-             {currentOrder.status !== 'unconfirmed' && (
+             {currentOrder.status !== 'unconfirmed' && currentOrder.status !== 'confirmed' && (
               <div className="flex items-center justify-center font-semibold p-3 bg-blue-100 dark:bg-blue-900/50 rounded-md">
                  <Badge className={`${statusColors[currentOrder.status]} text-white`}>
                     Status: {currentOrder.status.charAt(0).toUpperCase() + currentOrder.status.slice(1)}

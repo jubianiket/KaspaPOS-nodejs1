@@ -125,7 +125,13 @@ export async function createOrder(orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
   const preparedOrderData = { ...orderData };
-  delete preparedOrderData.seats;
+  if (preparedOrderData.seats) {
+    // Add seats to each item if they exist
+    preparedOrderData.items.forEach((item: any) => {
+      item.seats = preparedOrderData.seats;
+    });
+    delete preparedOrderData.seats;
+  }
 
   const { data, error } = await supabaseAdmin
     .from('orders')
@@ -166,7 +172,7 @@ export async function getOrders(): Promise<Order[]> {
     orderNumber: order.id,
     type: order.order_type,
     table: order.table_number,
-    seats: order.items.find((i: any) => i.seats)?.seats || [], // Reconstruct seats from items if needed
+    seats: order.items.find((i: any) => i.seats)?.seats || [],
     items: order.items,
     timestamp: order.date,
     status: order.status,
@@ -182,7 +188,13 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
   const updatePayload: { [key: string]: any } = { status, ...orderData };
-  delete updatePayload.seats;
+  if (updatePayload.seats) {
+     // Add seats to each item if they exist
+    updatePayload.items.forEach((item: any) => {
+      item.seats = updatePayload.seats;
+    });
+    delete updatePayload.seats;
+  }
   
   const { data, error } = await supabaseAdmin
     .from('orders')
