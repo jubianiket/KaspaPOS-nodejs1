@@ -179,15 +179,13 @@ export async function getOrders(): Promise<Order[]> {
 export async function updateOrderStatus(orderId: string, status: Order['status'], orderData?: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
-  const updatePayload: { [key: string]: any } = orderData ? { ...orderData } : {};
-  updatePayload.status = status;
+  const updatePayload: { [key: string]: any } = { status, ...orderData };
 
-  if (updatePayload.phone_no) {
-    updatePayload.phone_no = updatePayload.phone_no;
-  }
-  if (updatePayload.address) {
-    updatePayload.address = updatePayload.address;
-  }
+  // Supabase expects columns to match exactly, so remove any client-side properties
+  delete updatePayload.id;
+  delete updatePayload.orderNumber;
+  delete updatePayload.type;
+  delete updatePayload.timestamp;
   
   const { data, error } = await supabaseAdmin
     .from('orders')
@@ -315,5 +313,3 @@ export async function signOut() {
     await supabase.auth.signOut();
     redirect('/login');
 }
-
-    

@@ -346,13 +346,18 @@ export default function PosPage() {
       return;
     }
     
+    const isNewOrder = String(currentOrder.id).startsWith('temp-');
+    
+    // If adding to an existing order that was ready, its status should revert to received.
+    const newStatus = isNewOrder ? 'received' : (currentOrder.status === 'ready' ? 'received' : currentOrder.status);
+
     const orderData: any = {
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
       order_type: currentOrder.type,
       sub_total: orderTotal,
       gst: tax,
       total: totalWithTax,
-      status: 'received',
+      status: newStatus,
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : undefined,
       address: currentOrder.type === 'delivery' ? deliveryAddress : undefined,
     };
@@ -366,10 +371,14 @@ export default function PosPage() {
     }
 
     try {
-      const isNewOrder = String(currentOrder.id).startsWith('temp-');
       const result = isNewOrder
         ? await createOrder(orderData)
-        : await updateOrderStatus(currentOrder.id, 'received', orderData);
+        : await updateOrderStatus(currentOrder.id, newStatus, {
+            items: orderData.items,
+            sub_total: orderData.sub_total,
+            gst: orderData.gst,
+            total: orderData.total,
+        });
 
       if (result && result.length > 0) {
           const newOrder = result[0];
@@ -390,12 +399,12 @@ export default function PosPage() {
           const allOrders = await getOrders();
           setAllOrders(allOrders);
           
-          if (orderType === 'delivery') {
+          if (isNewOrder && orderType === 'delivery') {
             setDeliveryAddress('');
             setDeliveryPhone('');
           }
 
-          toast({ title: "Order Sent", description: "The order has been successfully sent to the kitchen." });
+          toast({ title: "Order Sent", description: `The order has been successfully ${isNewOrder ? 'sent' : 'updated'}.` });
           if(isMobile) setIsOrderSheetOpen(false);
       } else {
         throw new Error("No data returned from the server.");
