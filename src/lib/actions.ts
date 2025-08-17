@@ -122,25 +122,23 @@ export async function deleteMenuItem(id: number) {
 
 export async function createOrder(orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('orders')
-      .insert([orderData])
-      .select();
+  
+  const { data, error } = await supabaseAdmin
+    .from('orders')
+    .insert([orderData])
+    .select()
+    .single();
 
-    if (error) {
-      console.error('Error inserting order:', error);
-      throw new Error(`Error creating order: ${error.message}`);
-    }
-    revalidatePath('/'); // Revalidate POS page
-    revalidatePath('/kds'); // Revalidate KDS
-    revalidatePath('/dashboard'); // Revalidate Dashboard
-    revalidatePath('/history'); // Revalidate History
-    return data;
-  } catch(e) {
-    console.error(e);
-    throw e;
+  if (error) {
+    console.error('Error inserting order:', error);
+    throw new Error(`Error creating order: ${error.message}`);
   }
+  
+  revalidatePath('/'); // Revalidate POS page
+  revalidatePath('/kds'); // Revalidate KDS
+  revalidatePath('/dashboard'); // Revalidate Dashboard
+  revalidatePath('/history'); // Revalidate History
+  return data;
 }
 
 export async function getOrders(): Promise<Order[]> {
@@ -180,42 +178,13 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
   const updatePayload: { [key: string]: any } = { status, ...orderData };
-
-  // Supabase expects columns to match exactly, so remove any client-side properties
-  // that might be in the orderData object but not in the database table.
-  delete updatePayload.id;
-  delete updatePayload.orderNumber;
-  // Make sure keys match database column names
-  if (updatePayload.type) {
-    updatePayload.order_type = updatePayload.type;
-    delete updatePayload.type;
-  }
-   if (updatePayload.table) {
-    updatePayload.table_number = updatePayload.table;
-    delete updatePayload.table;
-  }
-  if (updatePayload.seats) {
-    updatePayload.seat_numbers = updatePayload.seats;
-    delete updatePayload.seats;
-  }
-  if (updatePayload.timestamp) {
-    updatePayload.date = updatePayload.timestamp;
-    delete updatePayload.timestamp;
-  }
-   if (updatePayload.subtotal) {
-    updatePayload.sub_total = updatePayload.subtotal;
-    delete updatePayload.subtotal;
-  }
-   if (updatePayload.tax) {
-    updatePayload.gst = updatePayload.tax;
-    delete updatePayload.tax;
-  }
   
   const { data, error } = await supabaseAdmin
     .from('orders')
     .update(updatePayload)
     .eq('id', orderId)
-    .select();
+    .select()
+    .single();
 
   if (error) {
     console.error(`Error updating order ${orderId}:`, error);

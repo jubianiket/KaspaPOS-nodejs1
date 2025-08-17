@@ -149,7 +149,9 @@ export default function PosPage() {
             getOrders().then(fetchedOrders => {
               setAllOrders(fetchedOrders);
               
-              if (currentOrder && payload.eventType === 'UPDATE' && payload.new.id === currentOrder.id) {
+              const activeOrderId = currentOrder?.id || billOrder?.id;
+              
+              if (activeOrderId && payload.eventType === 'UPDATE' && payload.new.id === activeOrderId) {
                  const updatedOrder = payload.new as any;
                  const formattedOrder: Order = {
                     id: updatedOrder.id,
@@ -162,8 +164,13 @@ export default function PosPage() {
                     status: updatedOrder.status,
                     phone_no: updatedOrder.phone_no,
                     address: updatedOrder.address,
+                    total: updatedOrder.total,
+                    subtotal: updatedOrder.sub_total,
+                    tax: updatedOrder.gst,
                  };
-                 setCurrentOrder(formattedOrder);
+                 if (currentOrder?.id === formattedOrder.id) {
+                    setCurrentOrder(formattedOrder);
+                 }
               }
             });
           }
@@ -365,74 +372,58 @@ export default function PosPage() {
     }
 
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
-    let finalStatus: Order['status'] = 'received';
-    if (!isNewOrder && currentOrder.status === 'ready') {
-      finalStatus = 'received';
-    }
     
-    const orderData = {
-      ...currentOrder,
-      items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
-      subtotal: orderTotal,
-      tax: tax,
+    // For existing orders being updated, revert status to 'received' if new items are added
+    let finalStatus: Order['status'] = isNewOrder ? 'received' : (currentOrder.status === 'ready' ? 'received' : currentOrder.status);
+
+    const orderPayload = {
+      items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: item.price, portion: item.portion })),
+      sub_total: orderTotal,
+      gst: tax,
       total: totalWithTax,
       status: finalStatus,
-      phone_no: orderType === 'delivery' ? deliveryPhone : currentOrder.phone_no,
-      address: orderType === 'delivery' ? deliveryAddress : currentOrder.address,
-      table: currentOrder.table,
-      seats: currentOrder.seats,
+      order_type: currentOrder.type,
+      phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
+      address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
+      table_number: currentOrder.table,
+      seat_numbers: currentOrder.seats,
     };
-
+    
     try {
-       const result = isNewOrder
-        ? await createOrder({
-            order_type: orderData.type,
-            sub_total: orderData.subtotal,
-            gst: orderData.tax,
-            total: orderData.total,
-            status: finalStatus,
-            items: orderData.items,
-            phone_no: orderData.phone_no,
-            address: orderData.address,
-            table_number: orderData.table,
-            seat_numbers: orderData.seats,
-        })
-        : await updateOrderStatus(currentOrder.id, finalStatus, {
-            items: orderData.items,
-            sub_total: orderData.subtotal,
-            gst: orderData.tax,
-            total: orderData.total,
-        });
+      const result = isNewOrder
+        ? await createOrder(orderPayload)
+        : await updateOrderStatus(currentOrder.id, finalStatus, orderPayload);
 
-      if (result && result.length > 0) {
-          const newOrder = result[0];
+      if (result) {
           const formattedOrder: Order = {
-            id: newOrder.id,
-            orderNumber: newOrder.id,
-            type: newOrder.order_type,
-            table: newOrder.table_number,
-            seats: newOrder.seat_numbers,
-            items: newOrder.items,
-            timestamp: newOrder.date,
-            status: newOrder.status,
-            phone_no: newOrder.phone_no,
-            address: newOrder.address,
-            total: newOrder.total,
-            subtotal: newOrder.sub_total,
-            tax: newOrder.gst,
+            id: result.id,
+            orderNumber: result.id,
+            type: result.order_type,
+            table: result.table_number,
+            seats: result.seat_numbers,
+            items: result.items,
+            timestamp: result.date,
+            status: result.status,
+            phone_no: result.phone_no,
+            address: result.address,
+            total: result.total,
+            subtotal: result.sub_total,
+            tax: result.gst,
           };
-          setCurrentOrder(formattedOrder);
           
           if (isNewOrder) {
             handleClearOrder();
+          } else {
+             setCurrentOrder(formattedOrder);
           }
 
-          toast({ title: "Order Sent", description: `The order has been successfully sent to the kitchen.` });
+          toast({ title: "Order Sent", description: `Order #${formattedOrder.orderNumber} has been sent to the kitchen.` });
           if(isMobile) setIsOrderSheetOpen(false);
       } else {
         throw new Error("No data returned from the server.");
       }
     } catch (error) {
+       console.error("Failed to send order:", error);
        toast({ variant: "destructive", title: "Failed to Send Order", description: "There was a problem sending the order. Please try again." });
     }
   };
@@ -447,9 +438,6 @@ export default function PosPage() {
       try {
         await updateOrderStatus(orderToBill.id, 'completed');
         
-        const updatedOrders = await getOrders();
-        setAllOrders(updatedOrders);
-
         setBillOrder({ ...orderToBill, status: 'completed' }); 
         setIsBillVisible(true);
         
@@ -497,9 +485,9 @@ export default function PosPage() {
   
   const handleGuestCountSubmit = () => {
     if (guestCount) {
-        if (guestCount === MAX_SEATS_PER_TABLE) {
+        if (guestCount === availableSeatsForSelectedTable.length) {
             // Auto-select all seats if max guests are chosen
-            setSelectedSeats(seatNumbers);
+            setSelectedSeats(availableSeatsForSelectedTable);
         } else {
             setSelectedSeats([]); // Clear seats for new selection
         }
@@ -667,7 +655,7 @@ export default function PosPage() {
             </div>
             <DialogFooter>
                 <Button variant="outline" onClick={() => setIsGuestModalOpen(false)}>Cancel</Button>
-                <Button onClick={handleGuestCountSubmit} disabled={!guestCount || guestCount <= 0}>Continue</Button>
+                <Button onClick={handleGuestCountSubmit} disabled={!guestCount || guestCount <= 0 || guestCount > availableSeatsForSelectedTable.length}>Continue</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -687,7 +675,11 @@ export default function PosPage() {
                         handleClearOrder();
                     }
                     const url = new URL(window.location.href);
-                    url.searchParams.set('tab', newOrderType);
+                    if (newOrderType === 'active-orders' || newOrderType === 'table-view') {
+                        url.searchParams.set('tab', newOrderType);
+                    } else {
+                        url.searchParams.delete('tab');
+                    }
                     router.replace(url.toString(), { scroll: false });
                     }} className="w-full">
                     <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 h-auto lg:h-10">
@@ -731,7 +723,7 @@ export default function PosPage() {
                             onValueChange={handleSeatSelection}
                             disabled={!!currentOrder}
                          >
-                            {seatNumbers.map(seat => (
+                            {availableSeatsForSelectedTable.map(seat => (
                               <ToggleGroupItem 
                                 key={seat} 
                                 value={String(seat)}
