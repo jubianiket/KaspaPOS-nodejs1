@@ -36,7 +36,7 @@ export type Order = {
     price?: number;
   }[];
   timestamp: string;
-  status: 'received' | 'preparing' | 'ready' | 'completed';
+  status: 'unconfirmed' | 'confirmed' | 'received' | 'preparing' | 'ready' | 'completed';
   subtotal?: number;
   tax?: number;
   total?: number;
@@ -56,4 +56,5 @@ export type RestaurantSettings = {
   theme_color: string;
 };
 
+    
     

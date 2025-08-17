@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight, Users } from 'lucide-react';
+import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight, Users, CheckCircle, Edit } from 'lucide-react';
 import { type MenuItem, type Order, menuCategories, type GroupedMenuItem } from '@/lib/data';
 import { getMenuItems, createOrder, getOrders, updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -48,11 +48,12 @@ interface OrderItem extends MenuItem {
   quantity: number;
 }
 
-const statusColors: Record<Order['status'], string> = {
+const statusColors: Record<Order['status'] | 'confirmed', string> = {
   received: 'bg-blue-500',
   preparing: 'bg-yellow-500',
   ready: 'bg-green-500',
   completed: 'bg-gray-500',
+  confirmed: 'bg-purple-500',
 };
 
 const ITEMS_PER_PAGE = 15;
@@ -249,8 +250,8 @@ export default function PosPage() {
 
 
  const handleAddToOrder = (item: MenuItem) => {
-    const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
-    if (isOrderSent && currentOrder.status === 'preparing') {
+    const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'confirmed');
+    if (isOrderSent) {
       setPortionSelectionItem(null);
       return;
     }
@@ -265,7 +266,7 @@ export default function PosPage() {
            newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
        }
        
-       const orderStatus = prevOrder?.status === 'ready' ? 'ready' : 'received';
+       const orderStatus = prevOrder?.status === 'ready' ? 'ready' : 'unconfirmed';
 
        if (prevOrder) {
            return { ...prevOrder, items: newItems, status: orderStatus };
@@ -274,7 +275,7 @@ export default function PosPage() {
            id: `temp-${Date.now()}`,
            orderNumber: 0,
            items: newItems,
-           status: 'received',
+           status: 'unconfirmed',
            timestamp: new Date().toISOString(),
            type: orderType as 'dine-in' | 'delivery',
            address: orderType === 'delivery' ? deliveryAddress : undefined,
@@ -290,8 +291,8 @@ export default function PosPage() {
   };
 
   const handleQuantityChange = (itemName: string, portion: string | undefined, newQuantity: number) => {
-     const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
-     if (isOrderSent && currentOrder.status === 'preparing') return;
+     const isOrderSent = currentOrder && (currentOrder.status === 'preparing' || currentOrder.status === 'ready' || currentOrder.status === 'confirmed');
+     if (isOrderSent) return;
     
     setCurrentOrder(prevOrder => {
         if (!prevOrder) return null;
@@ -322,6 +323,28 @@ export default function PosPage() {
       setGuestCount(null);
     }
   };
+  
+  const handleConfirmOrder = () => {
+    if (!currentOrder) return;
+    
+     if (orderType === 'delivery' && (!deliveryPhone || !deliveryAddress)) {
+      toast({ variant: "destructive", title: "Missing Information", description: "Please enter phone and address for delivery orders." });
+      return;
+    }
+    
+    if (orderType === 'dine-in' && (!selectedTable || selectedSeats.length === 0)) {
+      toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seats for dine-in orders." });
+      return;
+    }
+
+    setCurrentOrder({ ...currentOrder, status: 'confirmed' });
+    toast({ title: 'Order Confirmed', description: 'The order is ready to be sent to the kitchen.' });
+  }
+  
+  const handleModifyOrder = () => {
+     if (!currentOrder) return;
+     setCurrentOrder({ ...currentOrder, status: 'unconfirmed' });
+  }
 
   const orderTotal = React.useMemo(() => {
     return orderItems.reduce((total, item) => total + (item.price || 0) * item.quantity, 0);
@@ -336,44 +359,28 @@ export default function PosPage() {
       return;
     }
 
-    if (orderType === 'delivery' && (!deliveryPhone || !deliveryAddress)) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Please enter phone and address for delivery orders." });
-      return;
-    }
-    
-    if (orderType === 'dine-in' && (!selectedTable || selectedSeats.length === 0)) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seats for dine-in orders." });
-      return;
-    }
-    
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
     
-    // If adding to an existing order that was ready, its status should revert to received.
-    const newStatus = isNewOrder ? 'received' : (currentOrder.status === 'ready' ? 'received' : currentOrder.status);
-
     const orderData: any = {
       items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: menuItems.find(mi => mi.name === item.name && mi.portion === item.portion)?.price || 0, portion: item.portion })),
       order_type: currentOrder.type,
       sub_total: orderTotal,
       gst: tax,
       total: totalWithTax,
-      status: newStatus,
-      phone_no: currentOrder.type === 'delivery' ? deliveryPhone : undefined,
-      address: currentOrder.type === 'delivery' ? deliveryAddress : undefined,
+      status: 'received', // Always send as 'received' to KDS
+      phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
+      address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
     };
     
     if (currentOrder.type === 'dine-in') {
       orderData.table_number = currentOrder.table;
       orderData.seat_numbers = currentOrder.seats;
-    } else {
-      orderData.phone_no = deliveryPhone;
-      orderData.address = deliveryAddress;
     }
 
     try {
-      const result = isNewOrder
+       const result = isNewOrder
         ? await createOrder(orderData)
-        : await updateOrderStatus(currentOrder.id, newStatus, {
+        : await updateOrderStatus(currentOrder.id, 'received', {
             items: orderData.items,
             sub_total: orderData.sub_total,
             gst: orderData.gst,
@@ -404,7 +411,7 @@ export default function PosPage() {
             setDeliveryPhone('');
           }
 
-          toast({ title: "Order Sent", description: `The order has been successfully ${isNewOrder ? 'sent' : 'updated'}.` });
+          toast({ title: "Order Sent", description: `The order has been successfully sent to the kitchen.` });
           if(isMobile) setIsOrderSheetOpen(false);
       } else {
         throw new Error("No data returned from the server.");
@@ -445,7 +452,7 @@ export default function PosPage() {
 
   const tableNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
   const seatNumbers = Array.from({ length: MAX_SEATS_PER_TABLE }, (_, i) => i + 1);
-  const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
+  const isOrderSentToKds = currentOrder && currentOrder.status !== 'unconfirmed' && currentOrder.status !== 'confirmed';
 
   const billSubtotal = billOrderItems.reduce((total, item) => total + (item.price || 0) * item.quantity, 0);
   const billTax = billSubtotal * 0.05;
@@ -540,7 +547,7 @@ export default function PosPage() {
         
         {currentOrder && currentOrder.items.length > 0 && (
           <footer className="p-4 lg:p-6 border-t bg-card space-y-4">
-             {isOrderSent && (
+             {currentOrder.status !== 'unconfirmed' && (
               <div className="flex items-center justify-center font-semibold p-3 bg-blue-100 dark:bg-blue-900/50 rounded-md">
                  <Badge className={`${statusColors[currentOrder.status]} text-white`}>
                     Status: {currentOrder.status.charAt(0).toUpperCase() + currentOrder.status.slice(1)}
@@ -566,9 +573,29 @@ export default function PosPage() {
               <p>Total</p>
               <p>Rs.{totalWithTax.toFixed(2)}</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-2">
               <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder}>Generate Bill</Button>
-              <Button size="lg" onClick={handleSendToKitchen}>{isOrderSent ? 'Add More Items' : 'Send to Kitchen'}</Button>
+              
+              {currentOrder.status === 'unconfirmed' && (
+                  <Button size="lg" onClick={handleConfirmOrder}>
+                      <CheckCircle className="mr-2 h-4 w-4" /> Confirm Order
+                  </Button>
+              )}
+              
+              {currentOrder.status === 'confirmed' && (
+                  <>
+                    <Button size="lg" variant="outline" onClick={handleModifyOrder}>
+                        <Edit className="mr-2 h-4 w-4"/> Modify
+                    </Button>
+                    <Button size="lg" onClick={handleSendToKitchen}>
+                        Send to Kitchen
+                    </Button>
+                  </>
+              )}
+
+              {isOrderSentToKds && (
+                 <Button size="lg" onClick={handleSendToKitchen} className="col-span-2">Add More Items</Button>
+              )}
             </div>
           </footer>
         )}
@@ -921,3 +948,5 @@ export default function PosPage() {
     </div>
   );
 }
+
+    
