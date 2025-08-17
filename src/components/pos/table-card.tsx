@@ -14,6 +14,7 @@ interface TableCardProps {
   order?: Order;
   onViewOrder: (order: Order) => void;
   onGenerateBill: (order: Order) => void;
+  onNewOrder: (tableNumber: number) => void;
 }
 
 const statusStyles: Record<Order['status'], { border: string; bg: string; text: string }> = {
@@ -23,7 +24,7 @@ const statusStyles: Record<Order['status'], { border: string; bg: string; text: 
   completed: { border: 'border-gray-500', bg: 'bg-gray-500/10', text: 'text-gray-600 dark:text-gray-400' },
 };
 
-export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: TableCardProps) {
+export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill, onNewOrder }: TableCardProps) {
   const [time, setTime] = React.useState('');
 
   React.useEffect(() => {
@@ -88,7 +89,7 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: T
             <Button
                 className="w-full"
                 variant="default"
-                onClick={() => onViewOrder({id: `temp-${Date.now()}`, table: tableNumber, items: [], status: 'received', type: 'dine-in', orderNumber: 0, timestamp: new Date().toISOString(), seats: []})}
+                onClick={() => onNewOrder(tableNumber)}
             >
               Create Order
             </Button>
@@ -97,5 +98,3 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: T
     </Card>
   );
 }
-
-    

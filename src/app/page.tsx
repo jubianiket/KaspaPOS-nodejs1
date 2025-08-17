@@ -353,6 +353,8 @@ export default function PosPage() {
       gst: tax,
       total: totalWithTax,
       status: 'received',
+      phone_no: currentOrder.type === 'delivery' ? deliveryPhone : undefined,
+      address: currentOrder.type === 'delivery' ? deliveryAddress : undefined,
     };
     
     if (currentOrder.type === 'dine-in') {
@@ -480,6 +482,14 @@ export default function PosPage() {
         setSelectedSeats(seatsAsNumbers);
     }
   };
+
+  const handleNewOrderFromTable = (tableNumber: number) => {
+    setOrderType('dine-in');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('tab');
+    router.replace(url.toString(), { scroll: false });
+    handleTableSelection(tableNumber);
+  }
 
   const availableSeatsForSelectedTable = selectedTable ? seatNumbers.filter(
     seat => !(occupiedTableSeats[selectedTable] || []).includes(seat)
@@ -745,6 +755,7 @@ export default function PosPage() {
                         order={tableOrder}
                         onViewOrder={handleViewTableOrder}
                         onGenerateBill={handleGenerateBill}
+                        onNewOrder={handleNewOrderFromTable}
                       />
                     );
                   })}
@@ -901,4 +912,3 @@ export default function PosPage() {
     </div>
   );
 }
-
