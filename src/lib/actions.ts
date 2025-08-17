@@ -184,12 +184,12 @@ export async function getOrders(): Promise<Order[]> {
   }));
 }
 
-export async function updateOrderStatus(orderId: string, status: Order['status'], orderData?: any) {
+export async function updateOrderStatus(orderId: string, orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
-  const updatePayload: { [key: string]: any } = { status, ...orderData };
+  const updatePayload = { ...orderData };
+
   if (updatePayload.seats) {
-     // Add seats to each item if they exist
     updatePayload.items.forEach((item: any) => {
       item.seats = updatePayload.seats;
     });
@@ -323,5 +323,3 @@ export async function signOut() {
     await supabase.auth.signOut();
     redirect('/login');
 }
-
-    

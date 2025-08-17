@@ -272,10 +272,9 @@ export default function PosPage() {
         } else {
             newItems.push({ name: item.name, quantity: 1, price: item.price, portion: item.portion });
         }
-
-        // If it's an existing order (already sent to KDS), mark it as unconfirmed to require re-confirmation.
-        const isExistingOrder = prevOrder && !String(prevOrder.id).startsWith('temp-');
-        const newStatus: Order['status'] = isExistingOrder ? 'unconfirmed' : (prevOrder?.status || 'unconfirmed');
+        
+        const isModifyingSentOrder = prevOrder && (prevOrder.status === 'received' || prevOrder.status === 'preparing' || prevOrder.status === 'ready');
+        const newStatus: Order['status'] = isModifyingSentOrder ? 'unconfirmed' : (prevOrder?.status || 'unconfirmed');
 
         if (prevOrder) {
             return { ...prevOrder, items: newItems, status: newStatus };
@@ -291,7 +290,7 @@ export default function PosPage() {
             address: orderType === 'delivery' ? deliveryAddress : undefined,
             phone_no: orderType === 'delivery' ? deliveryPhone : undefined,
             table: orderType === 'dine-in' ? selectedTable : undefined,
-            seats: orderType === 'dine-in' ? selectedSeats : undefined,
+            seats: orderType === 'dine-in' ? selectedSeats : [],
         };
     });
     setPortionSelectionItem(null);
@@ -318,8 +317,8 @@ export default function PosPage() {
             return null;
         }
         
-        const isExistingOrder = !String(prevOrder.id).startsWith('temp-');
-        const newStatus: Order['status'] = isExistingOrder ? 'unconfirmed' : prevOrder.status;
+        const isModifyingSentOrder = prevOrder && (prevOrder.status === 'received' || prevOrder.status === 'preparing' || prevOrder.status === 'ready');
+        const newStatus: Order['status'] = isModifyingSentOrder ? 'unconfirmed' : prevOrder.status;
 
         return { ...prevOrder, items: updatedItems, status: newStatus };
     });
@@ -374,19 +373,13 @@ export default function PosPage() {
     }
 
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
-    let finalStatus: Order['status'] = 'received';
     
-    // When updating an existing order that was ready, revert its status to received.
-    if (!isNewOrder && currentOrder.status === 'ready') {
-      finalStatus = 'received';
-    }
-
     const orderPayload = {
-      items: currentOrder.items.map(item => ({ name: item.name, quantity: item.quantity, price: item.price, portion: item.portion })),
+      items: currentOrder.items.map(({ name, quantity, price, portion, seats }) => ({ name, quantity, price, portion, seats })),
       sub_total: orderTotal,
       gst: tax,
       total: totalWithTax,
-      status: finalStatus,
+      status: 'received',
       order_type: currentOrder.type,
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
@@ -397,7 +390,7 @@ export default function PosPage() {
     try {
       const result = isNewOrder
         ? await createOrder(orderPayload)
-        : await updateOrderStatus(currentOrder.id, finalStatus, orderPayload);
+        : await updateOrderStatus(currentOrder.id, orderPayload);
 
       if (result) {
           const formattedOrder: Order = {
@@ -416,12 +409,8 @@ export default function PosPage() {
             seats: result.seats,
           };
           
-          if (isNewOrder) {
-            handleClearOrder();
-          } else {
-             setCurrentOrder(formattedOrder);
-          }
-
+          setCurrentOrder(formattedOrder);
+          
           toast({ title: "Order Sent", description: `Order #${formattedOrder.orderNumber} has been sent to the kitchen.` });
           if(isMobile) setIsOrderSheetOpen(false);
       } else {
@@ -441,19 +430,14 @@ export default function PosPage() {
   const handleGenerateBill = async (orderToBill: Order) => {
     if (orderToBill) {
       try {
-        await updateOrderStatus(orderToBill.id, 'completed');
+        await updateOrderStatus(orderToBill.id, { status: 'completed' });
         
         setBillOrder({ ...orderToBill, status: 'completed' }); 
         setIsBillVisible(true);
         
-        const otherOrdersOnTable = allOrders.some(
-          o => o.table === orderToBill.table && o.id !== orderToBill.id && o.status !== 'completed'
-        );
-
         if (currentOrder && currentOrder.id === orderToBill.id) {
-           setCurrentOrder(null);
+           handleClearOrder();
         }
-
 
         if(isMobile) setIsOrderSheetOpen(false);
       } catch (error) {
@@ -965,7 +949,3 @@ export default function PosPage() {
     </div>
   );
 }
-
-    
-
-    
