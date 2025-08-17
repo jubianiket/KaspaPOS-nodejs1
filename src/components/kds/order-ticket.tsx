@@ -58,7 +58,7 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
       case 'ready':
          return (
           <Button className="w-full" variant="default" onClick={() => handleStatusChange('completed')}>
-            <CheckCheck className="mr-2 h-4 w-4" /> Mark as Completed
+            <CheckCheck className="mr-2 h-4 w-4" /> Mark as Served
           </Button>
         );
       case 'completed':
@@ -73,13 +73,18 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
   };
   
   const statusText = order.status ? order.status.charAt(0).toUpperCase() + order.status.slice(1) : 'Unknown';
+  
+  const titleText = order.type === 'dine-in' 
+    ? `Table ${order.table}, Seat${(order.seats?.length || 0) > 1 ? 's' : ''} ${order.seats?.join(', ')}`
+    : order.type.charAt(0).toUpperCase() + order.type.slice(1);
+
 
   return (
     <Card className={`flex flex-col border-t-4 ${order.status ? statusBorderColors[order.status] : 'border-gray-500'}`}>
       <CardHeader className="flex flex-row justify-between items-start pb-2">
         <div>
           <CardTitle className="font-headline text-2xl">
-            {order.type === 'dine-in' ? `Table ${order.table}, Seat ${order.seat}` : order.type}
+            {titleText}
           </CardTitle>
           <p className="text-sm text-muted-foreground">Order #{order.orderNumber}</p>
         </div>
@@ -105,3 +110,5 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
     </Card>
   );
 }
+
+    

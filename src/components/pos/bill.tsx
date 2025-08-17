@@ -49,7 +49,7 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
     message += `${new Date(order.timestamp).toLocaleString()}\n\n`;
 
     if (order.type === 'dine-in') {
-      message += `Table: ${order.table}, Seat: ${order.seat}\n\n`;
+      message += `Table: ${order.table}, Seats: ${order.seats?.join(', ')}\n\n`;
     } else {
       message += `*Delivery To:*\n${order.address}\nPhone: ${order.phone_no}\n\n`;
     }
@@ -84,7 +84,7 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
             <p>Order #{order.orderNumber}</p>
             <p>{new Date(order.timestamp).toLocaleString()}</p>
             {order.type === 'dine-in' ? (
-              <p>Table: {order.table}, Seat: {order.seat}</p>
+              <p>Table: {order.table}, Seats: {order.seats?.join(', ')}</p>
             ) : (
               <div className="text-left mt-2">
                 <p className="font-bold">Delivery To:</p>
@@ -162,3 +162,5 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
     </Dialog>
   );
 }
+
+    

@@ -24,6 +24,9 @@ const statusBorders: Record<Order['status'], string> = {
 
 
 export function OrderHistoryCard({ order }: { order: Order }) {
+  const dineInLabel = order.seats
+    ? `Dine-In (T${order.table}, S${order.seats.join(', ')})`
+    : `Dine-In (T${order.table})`;
 
   return (
     <Card className={`border-l-4 ${statusBorders[order.status]}`}>
@@ -39,7 +42,7 @@ export function OrderHistoryCard({ order }: { order: Order }) {
             <div className="flex justify-between items-center text-sm">
                 <div className="text-muted-foreground">Type</div>
                 <div className="font-medium">
-                    {order.type === 'dine-in' ? `Dine-In (T${order.table}, S${order.seat})` : 'Delivery'}
+                    {order.type === 'dine-in' ? dineInLabel : 'Delivery'}
                 </div>
             </div>
             <div className="flex justify-between items-center mt-2 text-sm">
@@ -54,3 +57,5 @@ export function OrderHistoryCard({ order }: { order: Order }) {
     </Card>
   );
 }
+
+    

@@ -55,7 +55,12 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
       // The realtime subscription will handle the UI update, but we can optimistically update here too.
       // This is for KDS only. If an order is marked 'completed' here, it just means kitchen is done.
       // It will disappear from KDS screen but remain in POS until bill is generated.
-      setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
+       if (newStatus === 'ready') {
+          // Keep it on the KDS screen when it's ready, don't filter it out yet
+           setOrders(prevOrders => prevOrders.map(o => o.id === orderId ? {...o, status: newStatus} : o));
+       } else {
+           setOrders(prevOrders => prevOrders.filter(order => order.id !== orderId));
+       }
     } catch (error) {
       toast({
         variant: "destructive",
@@ -79,3 +84,5 @@ export function KdsClient({ initialOrders }: { initialOrders: Order[] }) {
     </PageLayout>
   );
 }
+
+    

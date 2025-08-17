@@ -25,7 +25,7 @@ export type Order = {
   orderNumber: number;
   type: 'dine-in' | 'delivery';
   table?: number;
-  seat?: number;
+  seats?: number[];
   phone_no?: string;
   address?: string;
   items: {
@@ -55,3 +55,5 @@ export type RestaurantSettings = {
   dark_mode: boolean;
   theme_color: string;
 };
+
+    

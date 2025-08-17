@@ -55,6 +55,7 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: T
           <div className="text-sm space-y-1">
             <p className="text-muted-foreground">Order #{order.orderNumber}</p>
             <p className="font-semibold">Rs.{order.total?.toFixed(2)}</p>
+             <p className="text-xs text-muted-foreground">Seats: {order.seats?.join(', ')}</p>
             <p className="text-xs text-muted-foreground">{time}</p>
           </div>
         ) : (
@@ -64,7 +65,7 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: T
         )}
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
-        {order && (
+        {order ? (
           <>
             <Button
               className="w-full"
@@ -83,8 +84,18 @@ export function TableCard({ tableNumber, order, onViewOrder, onGenerateBill }: T
               </Button>
             )}
           </>
+        ) : (
+            <Button
+                className="w-full"
+                variant="default"
+                onClick={() => onViewOrder({id: `temp-${Date.now()}`, table: tableNumber, items: [], status: 'received', type: 'dine-in', orderNumber: 0, timestamp: new Date().toISOString(), seats: []})}
+            >
+              Create Order
+            </Button>
         )}
       </CardFooter>
     </Card>
   );
 }
+
+    

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Minus, Trash2, X, Search, Phone, Home, ShoppingBag, History, Table as TableIcon, ChevronLeft, ChevronRight, Users } from 'lucide-react';
 import { type MenuItem, type Order, menuCategories, type GroupedMenuItem } from '@/lib/data';
 import { getMenuItems, createOrder, getOrders, updateOrderStatus } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -34,11 +34,15 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { TableCard } from '@/components/pos/table-card';
 import { PageLayout } from '@/components/layout/page-layout';
 import { cn } from '@/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+
 
 interface OrderItem extends MenuItem {
   quantity: number;
@@ -52,6 +56,7 @@ const statusColors: Record<Order['status'], string> = {
 };
 
 const ITEMS_PER_PAGE = 15;
+const MAX_SEATS_PER_TABLE = 5;
 
 export default function PosPage() {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
@@ -59,8 +64,11 @@ export default function PosPage() {
   const [activeCategory, setActiveCategory] = React.useState('All');
   const [currentOrder, setCurrentOrder] = React.useState<Order | null>(null);
   const [orderType, setOrderType] = React.useState<'dine-in' | 'delivery' | 'active-orders' | 'table-view'>('dine-in');
-  const [selectedTable, setSelectedTable] = React.useState('');
-  const [selectedSeat, setSelectedSeat] = React.useState('');
+  const [selectedTable, setSelectedTable] = React.useState<number | null>(null);
+  const [selectedSeats, setSelectedSeats] = React.useState<number[]>([]);
+  const [guestCount, setGuestCount] = React.useState<number | null>(null);
+  const [isGuestModalOpen, setIsGuestModalOpen] = React.useState(false);
+
   const [deliveryAddress, setDeliveryAddress] = React.useState('');
   const [deliveryPhone, setDeliveryPhone] = React.useState('');
   const [isBillVisible, setIsBillVisible] = React.useState(false);
@@ -90,14 +98,19 @@ export default function PosPage() {
     return allOrders.filter(o => o.status !== 'completed');
   }, [allOrders]);
   
-  const completedOrders = React.useMemo(() => {
-    return allOrders.filter(o => o.status === 'completed');
-  }, [allOrders]);
-
   const occupiedTableSeats = React.useMemo(() => {
-    return activeOrders
-      .filter(order => order.type === 'dine-in' && order.table && order.seat && order.status !== 'completed')
-      .map(order => `${order.table}-${order.seat}`);
+    const occupied: { [table: number]: number[] } = {};
+    activeOrders
+      .filter(order => order.type === 'dine-in' && order.table && order.seats && order.status !== 'completed')
+      .forEach(order => {
+        if (order.table) {
+          if (!occupied[order.table]) {
+            occupied[order.table] = [];
+          }
+          occupied[order.table].push(...order.seats!);
+        }
+      });
+    return occupied;
   }, [activeOrders]);
   
   React.useEffect(() => {
@@ -141,7 +154,7 @@ export default function PosPage() {
                     orderNumber: updatedOrder.id,
                     type: updatedOrder.order_type,
                     table: updatedOrder.table_number,
-                    seat: updatedOrder.seat_number,
+                    seats: updatedOrder.seat_numbers,
                     items: updatedOrder.items,
                     timestamp: updatedOrder.date,
                     status: updatedOrder.status,
@@ -266,8 +279,8 @@ export default function PosPage() {
            type: orderType as 'dine-in' | 'delivery',
            address: orderType === 'delivery' ? deliveryAddress : undefined,
            phone_no: orderType === 'delivery' ? deliveryPhone : undefined,
-           table: orderType === 'dine-in' ? parseInt(selectedTable, 10) : undefined,
-           seat: orderType === 'dine-in' ? parseInt(selectedSeat, 10) : undefined,
+           table: orderType === 'dine-in' ? selectedTable : undefined,
+           seats: orderType === 'dine-in' ? selectedSeats : undefined,
        }
     });
     setPortionSelectionItem(null);
@@ -304,8 +317,9 @@ export default function PosPage() {
   const handleClearOrder = () => {
     setCurrentOrder(null);
     if(orderType === 'dine-in') {
-      setSelectedTable('');
-      setSelectedSeat('');
+      setSelectedTable(null);
+      setSelectedSeats([]);
+      setGuestCount(null);
     }
   };
 
@@ -327,8 +341,8 @@ export default function PosPage() {
       return;
     }
     
-    if (orderType === 'dine-in' && (!selectedTable || !selectedSeat)) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seat for dine-in orders." });
+    if (orderType === 'dine-in' && (!selectedTable || selectedSeats.length === 0)) {
+      toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seats for dine-in orders." });
       return;
     }
     
@@ -343,7 +357,7 @@ export default function PosPage() {
     
     if (currentOrder.type === 'dine-in') {
       orderData.table_number = currentOrder.table;
-      orderData.seat_number = currentOrder.seat;
+      orderData.seat_numbers = currentOrder.seats;
     } else {
       orderData.phone_no = currentOrder.phone_no;
       orderData.address = currentOrder.address;
@@ -362,7 +376,7 @@ export default function PosPage() {
             orderNumber: newOrder.id,
             type: newOrder.order_type,
             table: newOrder.table_number,
-            seat: newOrder.seat_number,
+            seats: newOrder.seat_numbers,
             items: newOrder.items,
             timestamp: newOrder.date,
             status: newOrder.status,
@@ -419,7 +433,7 @@ export default function PosPage() {
   }
 
   const tableNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
-  const seatNumbers = Array.from({ length: 5 }, (_, i) => i + 1);
+  const seatNumbers = Array.from({ length: MAX_SEATS_PER_TABLE }, (_, i) => i + 1);
   const isOrderSent = currentOrder && currentOrder.id && !String(currentOrder.id).startsWith('temp-');
 
   const billSubtotal = billOrderItems.reduce((total, item) => total + (item.price || 0) * item.quantity, 0);
@@ -433,14 +447,43 @@ export default function PosPage() {
   
   const handleViewTableOrder = (order: Order) => {
     setCurrentOrder(order);
-    setSelectedTable(String(order.table));
-    setSelectedSeat(String(order.seat));
+    setSelectedTable(order.table || null);
+    setSelectedSeats(order.seats || []);
     setOrderType('dine-in');
     
     const url = new URL(window.location.href);
     url.searchParams.delete('tab');
     router.replace(url.toString(), { scroll: false });
   };
+  
+  const handleTableSelection = (table: number) => {
+    if (currentOrder) return; // Don't allow changing table if order is in progress
+    setSelectedTable(table);
+    setIsGuestModalOpen(true);
+  };
+  
+  const handleGuestCountSubmit = () => {
+    if (guestCount) {
+        if (guestCount === MAX_SEATS_PER_TABLE) {
+            // Auto-select all seats if max guests are chosen
+            setSelectedSeats(seatNumbers);
+        } else {
+            setSelectedSeats([]); // Clear seats for new selection
+        }
+        setIsGuestModalOpen(false);
+    }
+  };
+
+  const handleSeatSelection = (newSeats: string[]) => {
+    const seatsAsNumbers = newSeats.map(Number);
+    if (guestCount && seatsAsNumbers.length <= guestCount) {
+        setSelectedSeats(seatsAsNumbers);
+    }
+  };
+
+  const availableSeatsForSelectedTable = selectedTable ? seatNumbers.filter(
+    seat => !(occupiedTableSeats[selectedTable] || []).includes(seat)
+  ) : [];
 
   const CurrentOrderContent = () => (
      <div className="flex flex-col h-full bg-card">
@@ -542,6 +585,31 @@ export default function PosPage() {
           </div>
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isGuestModalOpen} onOpenChange={setIsGuestModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>How many guests for Table {selectedTable}?</DialogTitle>
+                <DialogDescription>
+                    Select the number of guests. Selecting all {MAX_SEATS_PER_TABLE} will book the whole table.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+                <Input 
+                    type="number" 
+                    min="1" 
+                    max={availableSeatsForSelectedTable.length} 
+                    value={guestCount || ''}
+                    onChange={(e) => setGuestCount(Math.min(parseInt(e.target.value, 10), availableSeatsForSelectedTable.length))}
+                    placeholder={`Enter number of guests (1-${availableSeatsForSelectedTable.length})`}
+                />
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsGuestModalOpen(false)}>Cancel</Button>
+                <Button onClick={handleGuestCountSubmit} disabled={!guestCount || guestCount <= 0}>Continue</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <main className="flex flex-col h-full">
          <PageLayout
@@ -579,7 +647,7 @@ export default function PosPage() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <div className="flex items-center gap-2">
                       <Label>Table:</Label>
-                      <Select value={selectedTable} onValueChange={(val) => {setSelectedTable(val); setSelectedSeat('')}} disabled={!!currentOrder}>
+                      <Select value={selectedTable ? String(selectedTable) : ''} onValueChange={(val) => handleTableSelection(parseInt(val, 10))} disabled={!!currentOrder}>
                       <SelectTrigger className="w-[120px]">
                           <SelectValue placeholder="Select" />
                       </SelectTrigger>
@@ -592,26 +660,35 @@ export default function PosPage() {
                       </SelectContent>
                       </Select>
                     </div>
-                    {selectedTable && (
+                    {selectedTable && guestCount && selectedSeats.length < guestCount && (
                       <div className="flex items-center gap-2">
-                        <Label>Seat:</Label>
-                        <Select value={selectedSeat} onValueChange={setSelectedSeat} disabled={!!currentOrder}>
-                          <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Select" />
-                          </SelectTrigger>
-                          <SelectContent>
+                        <Label>Seats:</Label>
+                         <ToggleGroup 
+                            type="multiple" 
+                            variant="outline" 
+                            value={selectedSeats.map(String)} 
+                            onValueChange={handleSeatSelection}
+                            disabled={!!currentOrder}
+                         >
                             {seatNumbers.map(seat => (
-                              <SelectItem 
+                              <ToggleGroupItem 
                                 key={seat} 
                                 value={String(seat)}
-                                disabled={occupiedTableSeats.includes(`${selectedTable}-${seat}`)}
+                                disabled={occupiedTableSeats[selectedTable]?.includes(seat)}
+                                aria-label={`Toggle seat ${seat}`}
                               >
-                                Seat {seat}
-                              </SelectItem>
+                                {seat}
+                              </ToggleGroupItem>
                             ))}
-                          </SelectContent>
-                        </Select>
+                        </ToggleGroup>
+                        <span className="text-sm text-muted-foreground">({selectedSeats.length}/{guestCount} selected)</span>
                       </div>
+                    )}
+                    {selectedTable && guestCount && selectedSeats.length === guestCount && (
+                        <div className="flex items-center gap-2 text-sm">
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                            <span>Table {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
+                        </div>
                     )}
                 </div>
               </>
@@ -627,7 +704,7 @@ export default function PosPage() {
                                     <div>
                                         {order.type === 'dine-in' ? (
                                           <>
-                                            <p className="font-semibold">Table {order.table}, Seat {order.seat}</p>
+                                            <p className="font-semibold">Table {order.table}, Seats: {order.seats?.join(', ')}</p>
                                             <p className="text-sm text-muted-foreground">Order #{order.orderNumber}</p>
                                           </>
                                         ) : (
@@ -824,3 +901,5 @@ export default function PosPage() {
     </div>
   );
 }
+
+    
