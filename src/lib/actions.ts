@@ -124,18 +124,9 @@ export async function deleteMenuItem(id: number) {
 export async function createOrder(orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
-  const preparedOrderData = { ...orderData };
-  if (preparedOrderData.seats) {
-    // Add seats to each item if they exist
-    preparedOrderData.items.forEach((item: any) => {
-      item.seats = preparedOrderData.seats;
-    });
-    delete preparedOrderData.seats;
-  }
-
   const { data, error } = await supabaseAdmin
     .from('orders')
-    .insert([preparedOrderData])
+    .insert([orderData])
     .select()
     .single();
 
@@ -172,7 +163,6 @@ export async function getOrders(): Promise<Order[]> {
     orderNumber: order.id,
     type: order.order_type,
     table: order.table_number,
-    seats: order.items.find((i: any) => i.seats)?.seats || [],
     items: order.items,
     timestamp: order.date,
     status: order.status,
@@ -187,18 +177,9 @@ export async function getOrders(): Promise<Order[]> {
 export async function updateOrderStatus(orderId: string, orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
-  const updatePayload = { ...orderData };
-
-  if (updatePayload.seats) {
-    updatePayload.items.forEach((item: any) => {
-      item.seats = updatePayload.seats;
-    });
-    delete updatePayload.seats;
-  }
-  
   const { data, error } = await supabaseAdmin
     .from('orders')
-    .update(updatePayload)
+    .update(orderData)
     .eq('id', orderId)
     .select()
     .single();

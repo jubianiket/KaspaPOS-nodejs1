@@ -25,7 +25,6 @@ export type Order = {
   orderNumber: number;
   type: 'dine-in' | 'delivery';
   table?: number;
-  seats?: number[];
   phone_no?: string;
   address?: string;
   items: {
@@ -34,9 +33,10 @@ export type Order = {
     notes?: string;
     portion?: string;
     price?: number;
+    seats?: number[];
   }[];
   timestamp: string;
-  status: 'unconfirmed' | 'confirmed' | 'received' | 'preparing' | 'ready' | 'completed';
+  status: 'received' | 'preparing' | 'ready' | 'completed';
   subtotal?: number;
   tax?: number;
   total?: number;

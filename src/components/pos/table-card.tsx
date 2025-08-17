@@ -24,13 +24,11 @@ const statusStyles: Record<Order['status'], { border: string; bg: string; text: 
   preparing: { border: 'border-yellow-500', bg: 'bg-yellow-500/10', text: 'text-yellow-600 dark:text-yellow-400' },
   ready: { border: 'border-green-500', bg: 'bg-green-500/10', text: 'text-green-600 dark:text-green-400' },
   completed: { border: 'border-gray-500', bg: 'bg-gray-500/10', text: 'text-gray-600 dark:text-gray-400' },
-  unconfirmed: { border: 'border-gray-400', bg: 'bg-gray-400/10', text: 'text-gray-500 dark:text-gray-400' },
-  confirmed: { border: 'border-purple-500', bg: 'bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400' },
 };
 
 const getHighestPriorityStatus = (orders: Order[]) => {
     if (!orders || orders.length === 0) return null;
-    const priority: Order['status'][] = ['ready', 'preparing', 'received', 'confirmed'];
+    const priority: Order['status'][] = ['ready', 'preparing', 'received'];
     for (const p of priority) {
         const order = orders.find(o => o.status === p);
         if (order) return order.status;
@@ -55,7 +53,26 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
   const overallStatus = getHighestPriorityStatus(orders);
   const statusStyle = overallStatus ? statusStyles[overallStatus] : null;
 
-  const totalSeats = latestOrder?.seats?.length || 0;
+  const totalGuests = orders.reduce((acc, order) => {
+    const orderGuests = order.items.reduce((itemAcc, item) => {
+      if (item.seats) {
+        item.seats.forEach(seat => {
+          if (!itemAcc.includes(seat)) {
+            itemAcc.push(seat);
+          }
+        });
+      }
+      return itemAcc;
+    }, [] as number[]);
+
+    orderGuests.forEach(guest => {
+        if(!acc.includes(guest)) {
+            acc.push(guest)
+        }
+    })
+
+    return acc;
+  }, [] as number[]).length;
   
   return (
     <Card className={cn(
@@ -75,7 +92,7 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
         {orders.length > 0 ? (
           <div className="text-sm space-y-1">
              <p className="font-semibold">{orders.length} Active Order{orders.length > 1 ? 's' : ''}</p>
-             <p className="text-xs text-muted-foreground">{totalSeats} Guest{totalSeats > 1 ? 's' : ''}</p>
+             <p className="text-xs text-muted-foreground">{totalGuests} Guest{totalGuests > 1 ? 's' : ''}</p>
              <p className="text-xs text-muted-foreground">Last updated {time}</p>
           </div>
         ) : (
@@ -92,13 +109,15 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
             </PopoverTrigger>
             <PopoverContent className="w-64 p-2">
                 <div className="space-y-2">
-                    {orders.map(order => (
+                    {orders.map(order => {
+                      const seats = order.items?.find(i => i.seats)?.seats || [];
+                      return (
                         <div key={order.id}>
                             <div className="flex justify-between items-center">
                                 <p className="font-semibold text-sm">Order #{order.orderNumber}</p>
                                 <Badge variant="secondary" className="text-xs">{order.status}</Badge>
                             </div>
-                            <p className="text-xs text-muted-foreground">Seats: {order.seats?.join(', ')}</p>
+                            {seats.length > 0 && <p className="text-xs text-muted-foreground">Seats: {seats.join(', ')}</p>}
                             <p className="text-sm font-medium">Rs.{order.total?.toFixed(2)}</p>
                             <div className="flex gap-2 mt-2">
                                <Button size="sm" variant="outline" className="w-full h-8" onClick={() => onViewOrder(order)}>View</Button>
@@ -107,7 +126,8 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
                                )}
                             </div>
                         </div>
-                    ))}
+                      )
+                    })}
                 </div>
             </PopoverContent>
           </Popover>
@@ -125,6 +145,3 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
     </Card>
   );
 }
-
-
-    

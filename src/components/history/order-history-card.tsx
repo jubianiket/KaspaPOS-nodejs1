@@ -13,8 +13,6 @@ const statusColors: Record<Order['status'], string> = {
   preparing: 'bg-yellow-500',
   ready: 'bg-green-500',
   completed: 'bg-gray-500',
-  confirmed: 'bg-purple-500',
-  unconfirmed: 'bg-gray-400',
 };
 
 const statusBorders: Record<Order['status'], string> = {
@@ -22,14 +20,12 @@ const statusBorders: Record<Order['status'], string> = {
   preparing: 'border-yellow-500',
   ready: 'border-green-500',
   completed: 'border-gray-500',
-  confirmed: 'border-purple-500',
-  unconfirmed: 'border-gray-400',
 };
 
 
 export function OrderHistoryCard({ order }: { order: Order }) {
-  const dineInLabel = order.seats
-    ? `Dine-In (T${order.table}, S${order.seats.join(', ')})`
+  const dineInLabel = order.items?.[0]?.seats
+    ? `Dine-In (T${order.table}, S${order.items[0].seats.join(', ')})`
     : `Dine-In (T${order.table})`;
 
   return (

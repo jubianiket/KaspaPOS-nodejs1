@@ -73,9 +73,20 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
   };
   
   const statusText = order.status ? order.status.charAt(0).toUpperCase() + order.status.slice(1) : 'Unknown';
-  
+
+  const seats = order.items.reduce((acc, item) => {
+    if (item.seats) {
+      item.seats.forEach(seat => {
+        if (!acc.includes(seat)) {
+          acc.push(seat);
+        }
+      });
+    }
+    return acc;
+  }, [] as number[]);
+
   const titleText = order.type === 'dine-in' 
-    ? `Table ${order.table}, Seat${(order.seats?.length || 0) > 1 ? 's' : ''} ${order.seats?.join(', ')}`
+    ? `Table ${order.table}${seats.length > 0 ? `, Seat${seats.length > 1 ? 's' : ''} ${seats.join(', ')}`: ''}`
     : order.type.charAt(0).toUpperCase() + order.type.slice(1);
 
 
@@ -110,5 +121,3 @@ export function OrderTicket({ order, onStatusUpdate }: { order: Order; onStatusU
     </Card>
   );
 }
-
-    
