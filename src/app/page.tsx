@@ -158,7 +158,7 @@ export default function PosPage() {
                     orderNumber: updatedOrder.id,
                     type: updatedOrder.order_type,
                     table: updatedOrder.table_number,
-                    seats: updatedOrder.seat_numbers,
+                    seats: updatedOrder.seat_number,
                     items: updatedOrder.items,
                     timestamp: updatedOrder.date,
                     status: updatedOrder.status,
@@ -386,7 +386,7 @@ export default function PosPage() {
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
       table_number: currentOrder.table,
-      seat_numbers: currentOrder.seats,
+      seat_number: currentOrder.seats,
     };
     
     try {
@@ -400,7 +400,7 @@ export default function PosPage() {
             orderNumber: result.id,
             type: result.order_type,
             table: result.table_number,
-            seats: result.seat_numbers,
+            seats: result.seat_number,
             items: result.items,
             timestamp: result.date,
             status: result.status,

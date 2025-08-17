@@ -162,7 +162,7 @@ export async function getOrders(): Promise<Order[]> {
     orderNumber: order.id,
     type: order.order_type,
     table: order.table_number,
-    seats: order.seat_numbers,
+    seats: order.seat_number,
     items: order.items,
     timestamp: order.date,
     status: order.status,
@@ -178,6 +178,10 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
   const updatePayload: { [key: string]: any } = { status, ...orderData };
+  if(updatePayload.seat_numbers){
+    updatePayload.seat_number = updatePayload.seat_numbers;
+    delete updatePayload.seat_numbers;
+  }
   
   const { data, error } = await supabaseAdmin
     .from('orders')
