@@ -123,9 +123,14 @@ export async function deleteMenuItem(id: number) {
 export async function createOrder(orderData: any) {
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
+  const preparedOrderData = { ...orderData };
+  if (Array.isArray(preparedOrderData.seat_number)) {
+    preparedOrderData.seat_number = `{${preparedOrderData.seat_number.join(',')}}`;
+  }
+
   const { data, error } = await supabaseAdmin
     .from('orders')
-    .insert([orderData])
+    .insert([preparedOrderData])
     .select()
     .single();
 
@@ -178,9 +183,9 @@ export async function updateOrderStatus(orderId: string, status: Order['status']
   if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
   
   const updatePayload: { [key: string]: any } = { status, ...orderData };
-  if(updatePayload.seat_numbers){
-    updatePayload.seat_number = updatePayload.seat_numbers;
-    delete updatePayload.seat_numbers;
+
+  if (Array.isArray(updatePayload.seat_number)) {
+    updatePayload.seat_number = `{${updatePayload.seat_number.join(',')}}`;
   }
   
   const { data, error } = await supabaseAdmin
@@ -310,3 +315,5 @@ export async function signOut() {
     await supabase.auth.signOut();
     redirect('/login');
 }
+
+    
