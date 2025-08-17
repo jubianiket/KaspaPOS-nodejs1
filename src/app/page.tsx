@@ -359,8 +359,8 @@ export default function PosPage() {
       orderData.table_number = currentOrder.table;
       orderData.seat_numbers = currentOrder.seats;
     } else {
-      orderData.phone_no = currentOrder.phone_no;
-      orderData.address = currentOrder.address;
+      orderData.phone_no = deliveryPhone;
+      orderData.address = deliveryAddress;
     }
 
     try {
@@ -902,4 +902,3 @@ export default function PosPage() {
   );
 }
 
-    
