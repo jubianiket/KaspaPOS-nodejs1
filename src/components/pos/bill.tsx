@@ -111,8 +111,8 @@ export function Bill({ order, orderItems, subtotal, tax, total, onBillClose }: B
               <span className="font-bold text-right">Qty</span>
               <span className="font-bold text-right">Price</span>
             </div>
-            {orderItems.map((item) => (
-              <div key={item.id} className="grid grid-cols-[1fr_auto_auto] gap-x-2">
+            {orderItems.map((item, index) => (
+              <div key={item.id || `${item.name}-${item.portion}-${index}`} className="grid grid-cols-[1fr_auto_auto] gap-x-2">
                 <span>{item.name} {item.portion && `(${item.portion})`}</span>
                 <span className="text-right">{item.quantity}</span>
                 <span className="text-right">Rs.{(item.price * item.quantity).toFixed(2)}</span>
