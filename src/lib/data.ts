@@ -54,6 +54,11 @@ export type RestaurantSettings = {
   tax_id: string;
   dark_mode: boolean;
   theme_color: string;
+  is_bar_enabled?: boolean;
+  is_restaurant_enabled?: boolean;
+  vat_rate?: number;
+  cgst_rate?: number;
+  sgst_rate?: number;
 };
 
     

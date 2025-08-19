@@ -227,7 +227,12 @@ export async function getSettings(): Promise<RestaurantSettings | null> {
             tax_rate: settings.tax_rate,
             tax_id: settings.tax_id,
             dark_mode: settings.dark_mode,
-            theme_color: settings.theme_color
+            theme_color: settings.theme_color,
+            is_bar_enabled: settings.is_bar_enabled,
+            is_restaurant_enabled: settings.is_restaurant_enabled,
+            vat_rate: settings.vat_rate,
+            cgst_rate: settings.cgst_rate,
+            sgst_rate: settings.sgst_rate,
         };
     }
 
@@ -246,24 +251,34 @@ export async function getSettings(): Promise<RestaurantSettings | null> {
          console.error('Error inserting default settings:', insertError);
          return null
     }
+    const settings = insertData;
     return {
-        id: insertData.id,
-        restaurant_name: insertData.restaurant_name,
-        address: insertData.address,
-        phone: insertData.phone,
-        tax_enabled: insertData.tax_enabled,
-        tax_rate: insertData.tax_rate,
-        tax_id: insertData.tax_id,
-        dark_mode: insertData.dark_mode,
-        theme_color: insertData.theme_color
+        id: settings.id,
+        restaurant_name: settings.restaurant_name,
+        address: settings.address,
+        phone: settings.phone,
+        tax_enabled: settings.tax_enabled,
+        tax_rate: settings.tax_rate,
+        tax_id: settings.tax_id,
+        dark_mode: settings.dark_mode,
+        theme_color: settings.theme_color,
+        is_bar_enabled: settings.is_bar_enabled,
+        is_restaurant_enabled: settings.is_restaurant_enabled,
+        vat_rate: settings.vat_rate,
+        cgst_rate: settings.cgst_rate,
+        sgst_rate: settings.sgst_rate,
     };
 }
 
 export async function updateSettings(settingsData: Partial<RestaurantSettings>) {
     if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
+    
+    // Create a new object to avoid potential issues with server/client component data transfer
+    const updateData = { ...settingsData };
+
     const { data, error } = await supabaseAdmin
         .from('restaurant_settings')
-        .update(settingsData)
+        .update(updateData)
         .eq('id', 1)
         .select();
 

@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
 import { generateTheme, type ThemeColors } from '@/lib/theme';
 import { PageLayout } from '@/components/layout/page-layout';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const predefinedThemes = [
   { name: 'Orange', hsl: '29 100% 50%' },
@@ -70,8 +71,9 @@ export default function SettingsPage() {
   }, []);
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { id, value } = e.target;
-    setSettings(prev => ({ ...prev, [id]: value }));
+    const { id, value, type } = e.target;
+    const isNumber = type === 'number';
+    setSettings(prev => ({ ...prev, [id]: isNumber ? parseFloat(value) || 0 : value }));
   };
   
   const handleSwitchChange = (checked: boolean, id: keyof RestaurantSettings) => {
@@ -80,6 +82,10 @@ export default function SettingsPage() {
     if (id === 'dark_mode') {
       applyTheme(newSettings);
     }
+  };
+  
+  const handleCheckboxChange = (checked: boolean, id: keyof RestaurantSettings) => {
+    setSettings(prev => ({ ...prev, [id]: checked }));
   };
 
   const handleThemeColorChange = (hsl: string) => {
@@ -161,29 +167,44 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="font-headline">Tax Settings</CardTitle>
               <CardDescription>
-                Configure tax rates for your sales.
+                Configure tax structures for your business.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between space-x-2 p-2 rounded-lg border">
-                <Label htmlFor="tax_enabled" className="flex flex-col space-y-1">
-                  <span>Enable Tax Calculation</span>
-                  <span className="font-normal leading-snug text-muted-foreground">
-                    Automatically calculate and add tax to orders.
-                  </span>
-                </Label>
-                <Switch 
-                    id="tax_enabled" 
-                    checked={settings.tax_enabled || false} 
-                    onCheckedChange={(checked) => handleSwitchChange(checked, 'tax_enabled')}
-                />
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="is_restaurant_enabled" checked={settings.is_restaurant_enabled || false} onCheckedChange={(checked) => handleCheckboxChange(!!checked, 'is_restaurant_enabled')} />
+                  <Label htmlFor="is_restaurant_enabled" className="text-base font-medium">Restaurant Taxes</Label>
+                </div>
+                {settings.is_restaurant_enabled && (
+                  <div className="grid grid-cols-2 gap-4 pl-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="cgst_rate">CGST Rate (%)</Label>
+                      <Input id="cgst_rate" type="number" value={settings.cgst_rate || ''} onChange={handleInputChange} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sgst_rate">SGST Rate (%)</Label>
+                      <Input id="sgst_rate" type="number" value={settings.sgst_rate || ''} onChange={handleInputChange} />
+                    </div>
+                  </div>
+                )}
+              </div>
+               <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                   <Checkbox id="is_bar_enabled" checked={settings.is_bar_enabled || false} onCheckedChange={(checked) => handleCheckboxChange(!!checked, 'is_bar_enabled')} />
+                   <Label htmlFor="is_bar_enabled" className="text-base font-medium">Bar Taxes</Label>
+                </div>
+                {settings.is_bar_enabled && (
+                  <div className="grid grid-cols-2 gap-4 pl-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="vat_rate">VAT Rate (%)</Label>
+                      <Input id="vat_rate" type="number" value={settings.vat_rate || ''} onChange={handleInputChange} />
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tax_rate">Default Tax Rate (%)</Label>
-                <Input id="tax_rate" type="number" value={settings.tax_rate || ''} onChange={handleInputChange} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tax_id">Tax ID Number</Label>
+                <Label htmlFor="tax_id">Tax ID Number (GSTIN)</Label>
                 <Input id="tax_id" value={settings.tax_id || ''} onChange={handleInputChange} />
               </div>
             </CardContent>
