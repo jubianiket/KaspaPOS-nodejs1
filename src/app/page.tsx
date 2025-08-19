@@ -98,7 +98,7 @@ const CurrentOrderContent = ({
   handleNewOrder: () => void;
 }) => (
   <div className="flex flex-col h-full bg-card">
-    <header className="p-4 lg:p-6 flex justify-between items-center border-b">
+     <header className="p-4 lg:p-6 flex justify-between items-center border-b">
       <h2 className="text-2xl font-headline font-bold">Current Order</h2>
       {currentOrder && (
         <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ const CurrentOrderContent = ({
           {currentOrder?.type === 'dine-in' && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
-                <span># {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
+                <span>#{selectedTable}, Seats: {selectedSeats.join(', ')}</span>
             </div>
           )}
           {orderItems.map((item) => (
@@ -316,8 +316,8 @@ export default function PosPage() {
     const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
     return {
         ...orderItem,
-        price: menuItem?.price || 0,
-        id: menuItem?.id || 0,
+        price: orderItem.price ?? menuItem?.price ?? 0,
+        id: menuItem?.id,
         category: menuItem?.category || 'N/A'
     };
   }) || [];
@@ -326,8 +326,8 @@ export default function PosPage() {
     const menuItem = menuItems.find(mi => mi.name === orderItem.name && mi.portion === orderItem.portion);
     return {
         ...orderItem,
-        price: menuItem?.price || 0,
-        id: menuItem?.id || 0,
+        price: orderItem.price ?? menuItem?.price ?? 0,
+        id: menuItem?.id,
         category: menuItem?.category || 'N/A',
     };
   }) || [];
@@ -477,11 +477,11 @@ export default function PosPage() {
     const isNewOrder = String(currentOrder.id).startsWith('temp-');
     
     const orderPayload: any = {
-      items: currentOrder.items.map(({ name, quantity, price, portion, seats }) => ({ name, quantity, price, portion, seats })),
+      items: orderItems.map(({ name, quantity, price, portion, seats }) => ({ name, quantity, price, portion, seats })),
       sub_total: orderTotal,
       gst: tax,
       total: totalWithTax,
-      status: 'received',
+      status: isNewOrder ? 'received' : currentOrder.status,
       order_type: currentOrder.type,
       phone_no: currentOrder.type === 'delivery' ? deliveryPhone : currentOrder.phone_no,
       address: currentOrder.type === 'delivery' ? deliveryAddress : currentOrder.address,
@@ -741,7 +741,7 @@ export default function PosPage() {
             description="Select items to build an order."
             actions={
                 currentOrder && (
-                  <Button onClick={handleNewOrder}>New Order</Button>
+                  <Button onClick={handleNewOrder} variant="default">New Order</Button>
                 )
             }
          >
@@ -966,8 +966,8 @@ export default function PosPage() {
                   </div>
               </SheetTrigger>
               <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
-                  <SheetHeader className="p-4 border-b">
-                    <SheetTitle className="sr-only">Current Order</SheetTitle>
+                  <SheetHeader className="p-4 border-b sr-only">
+                    <SheetTitle>Current Order</SheetTitle>
                   </SheetHeader>
                   <CurrentOrderContent
                     currentOrder={currentOrder}
