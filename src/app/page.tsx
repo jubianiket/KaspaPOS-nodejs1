@@ -283,7 +283,7 @@ export default function PosPage() {
             id: `temp-${Date.now()}`,
             orderNumber: 0,
             items: newItems,
-            status: 'received', 
+            status: 'received',
             timestamp: new Date().toISOString(),
             type: 'dine-in',
             table: selectedTable,
@@ -424,7 +424,26 @@ export default function PosPage() {
   }
 
   const tableNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
-  const seatNumbers = Array.from({ length: MAX_SEATS_PER_TABLE }, (_, i) => i + 1);
+
+  const sortedTables = React.useMemo(() => {
+    const tableData = tableNumbers.map(number => {
+      const orders = activeOrders.filter(o => o.table === number);
+      const latestTimestamp = orders.length > 0 
+        ? Math.max(...orders.map(o => new Date(o.timestamp).getTime())) 
+        : 0;
+      return { number, orders, latestTimestamp };
+    });
+
+    return tableData.sort((a, b) => {
+      if (a.latestTimestamp > 0 && b.latestTimestamp > 0) {
+        return b.latestTimestamp - a.latestTimestamp;
+      }
+      if (a.latestTimestamp > 0) return -1;
+      if (b.latestTimestamp > 0) return 1;
+      return a.number - b.number;
+    });
+  }, [activeOrders, tableNumbers]);
+
   const isNewOrder = !currentOrder || String(currentOrder?.id).startsWith('temp-');
 
   const billSubtotal = billOrderItems.reduce((total, item) => total + (item.price || 0) * item.quantity, 0);
@@ -497,7 +516,7 @@ export default function PosPage() {
     handleTableSelection(tableNumber);
   }
 
-  const availableSeatsForSelectedTable = selectedTable ? seatNumbers.filter(
+  const availableSeatsForSelectedTable = selectedTable ? Array.from({ length: MAX_SEATS_PER_TABLE }, (_, i) => i + 1).filter(
     seat => !(occupiedTableSeats[selectedTable] || []).includes(seat)
   ) : [];
 
@@ -707,13 +726,12 @@ export default function PosPage() {
 
              {orderType === 'table-view' && !isMenuVisible && (
                 <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                  {tableNumbers.map(tableNumber => {
-                    const tableOrders = activeOrders.filter(o => o.type === 'dine-in' && o.table === tableNumber);
+                  {sortedTables.map(({ number, orders }) => {
                     return (
                       <TableCard 
-                        key={tableNumber}
-                        tableNumber={tableNumber}
-                        orders={tableOrders}
+                        key={number}
+                        tableNumber={number}
+                        orders={orders}
                         onViewOrder={handleViewTableOrder}
                         onGenerateBill={handleGenerateBill}
                         onNewOrder={handleNewOrderFromTable}

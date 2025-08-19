@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -84,7 +85,7 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
           "flex justify-between items-center font-headline",
            orders.length > 0 ? statusStyle?.text : 'text-muted-foreground'
         )}>
-          <span>Table {tableNumber}</span>
+          <span>#{tableNumber}</span>
           {overallStatus && <Badge variant="outline">{overallStatus}</Badge>}
         </CardTitle>
       </CardHeader>
