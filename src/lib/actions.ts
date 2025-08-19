@@ -58,8 +58,13 @@ export async function getMenuItems(): Promise<MenuItem[]> {
   });
   
   if (!response.ok) {
-    const error = await response.json();
-    console.error('Error fetching menu items:', error);
+    try {
+      const error = await response.json();
+      console.error('Error fetching menu items (JSON):', error);
+    } catch (e) {
+      const errorText = await response.text();
+      console.error('Error fetching menu items (text):', errorText);
+    }
     return [];
   }
   
