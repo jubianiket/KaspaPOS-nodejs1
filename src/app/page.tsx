@@ -466,15 +466,15 @@ export default function PosPage() {
   };
   
   const handleGuestCountSubmit = () => {
-    if (guestCount) {
-        setSelectedSeats(availableSeatsForSelectedTable.slice(0, guestCount));
+    if (guestCount && selectedTable) {
+        const seatsToSelect = availableSeatsForSelectedTable.slice(0, guestCount);
+        setSelectedSeats(seatsToSelect);
         setIsGuestModalOpen(false);
-        // This is the fix: create a new temporary order to show the menu
         setCurrentOrder({
             id: `temp-${Date.now()}`,
             orderNumber: 0,
             items: [],
-            status: 'received', // Placeholder, won't be saved yet
+            status: 'received', 
             timestamp: new Date().toISOString(),
             type: 'dine-in',
             table: selectedTable,
@@ -564,7 +564,7 @@ export default function PosPage() {
               <p>Rs.{totalWithTax.toFixed(2)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder || isNewOrder}>Generate Bill</Button>
+              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder || isNewOrder || currentOrder.status !== 'ready'}>Generate Bill</Button>
               <Button size="lg" onClick={handleSendToKitchen}>
                 {isNewOrder ? 'Send to Kitchen' : 'Update Order'}
               </Button>
@@ -706,7 +706,7 @@ export default function PosPage() {
             )}
 
              {orderType === 'table-view' && !isMenuVisible && (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {tableNumbers.map(tableNumber => {
                     const tableOrders = activeOrders.filter(o => o.type === 'dine-in' && o.table === tableNumber);
                     return (
