@@ -415,19 +415,19 @@ export default function PosPage() {
     setBillOrder(null);
   };
   
-  const proceedToGenerateBill = async (order: Order, finalize: boolean) => {
+  const proceedToGenerateBill = (order: Order, finalize: boolean) => {
     if (order) {
         if (finalize) {
-            try {
-                await updateOrderStatus(order.id, { status: 'completed' });
-                setBillOrder({ ...order, status: 'completed' }); 
-                if (currentOrder && currentOrder.id === order.id) {
-                    handleClearOrder();
-                }
-            } catch (error) {
-                toast({ variant: "destructive", title: "Failed to Finalize Bill", description: "Could not update the order status. Please try again." });
-                return;
-            }
+            updateOrderStatus(order.id, { status: 'completed' })
+                .then(() => {
+                    setBillOrder({ ...order, status: 'completed' }); 
+                    if (currentOrder && currentOrder.id === order.id) {
+                        handleClearOrder();
+                    }
+                })
+                .catch(() => {
+                    toast({ variant: "destructive", title: "Failed to Finalize Bill", description: "Could not update the order status. Please try again." });
+                });
         } else {
              setBillOrder(order);
         }
@@ -548,9 +548,12 @@ export default function PosPage() {
         <header className="p-4 lg:p-6 flex justify-between items-center border-b">
           <h2 className="text-2xl font-headline font-bold">Current Order</h2>
           {currentOrder && (
-            <Button variant="ghost" size="icon" onClick={handleClearOrder} aria-label="Clear Order">
-              <X className="h-5 w-5"/>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleNewOrder}>New Order</Button>
+              <Button variant="ghost" size="icon" onClick={handleClearOrder} aria-label="Clear Order">
+                <X className="h-5 w-5"/>
+              </Button>
+            </div>
           )}
         </header>
         <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4">
@@ -606,7 +609,7 @@ export default function PosPage() {
               <p>Rs.{totalWithTax.toFixed(2)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder}>Generate Bill</Button>
+              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)}>Generate Bill</Button>
               <Button size="lg" onClick={handleSendToKitchen}>
                 {isNewOrder ? 'Send to Kitchen' : 'Update Order'}
               </Button>
@@ -697,7 +700,6 @@ export default function PosPage() {
             actions={(
                <div className="flex flex-col sm:flex-row items-center gap-4">
                  <div className="flex flex-col items-center gap-2 w-full sm:w-auto">
-                    <Button onClick={handleNewOrder} className="w-full">New Order</Button>
                     <Tabs value={orderType} onValueChange={(v) => {
                     const newOrderType = v as 'table-view' | 'delivery' | 'active-orders';
                     setOrderType(newOrderType);
