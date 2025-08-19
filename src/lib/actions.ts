@@ -52,7 +52,7 @@ const isSupabaseConfigured = () => {
 export async function getMenuItems(): Promise<MenuItem[]> {
   if (!isSupabaseConfigured()) return [];
   
-  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/menu_items?select=id,name,rate,category,portion&order=name.asc`, {
+  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/menu_items?select=id,name,rate,category,portion&is_active=eq.true&order=name.asc`, {
     headers: getSupabaseHeaders(),
     next: { revalidate: 60 } // Revalidate every 60 seconds
   });
@@ -109,7 +109,7 @@ export async function deleteMenuItem(id: number) {
     if (!supabaseAdmin) throw new Error('Supabase admin client not initialized.');
     const { error } = await supabaseAdmin
         .from('menu_items')
-        .delete()
+        .update({ is_active: false })
         .eq('id', id);
 
     if (error) {
