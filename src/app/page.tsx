@@ -81,6 +81,7 @@ const CurrentOrderContent = ({
   handleSendToKitchen,
   selectedTable,
   selectedSeats,
+  handleNewOrder
 }: {
   currentOrder: Order | null;
   orderItems: any[];
@@ -94,12 +95,14 @@ const CurrentOrderContent = ({
   handleSendToKitchen: () => void;
   selectedTable: number | null;
   selectedSeats: number[];
+  handleNewOrder: () => void;
 }) => (
   <div className="flex flex-col h-full bg-card">
     <header className="p-4 lg:p-6 flex justify-between items-center border-b">
       <h2 className="text-2xl font-headline font-bold">Current Order</h2>
       {currentOrder && (
         <div className="flex items-center gap-2">
+           <Button variant="outline" size="sm" onClick={handleNewOrder}>New Order</Button>
           <Button variant="ghost" size="icon" onClick={handleClearOrder} aria-label="Clear Order">
             <X className="h-5 w-5"/>
           </Button>
@@ -738,7 +741,7 @@ export default function PosPage() {
             description="Select items to build an order."
             actions={
                 currentOrder && (
-                  <Button variant="outline" onClick={handleNewOrder}>New Order</Button>
+                  <Button onClick={handleNewOrder}>New Order</Button>
                 )
             }
          >
@@ -964,7 +967,6 @@ export default function PosPage() {
               </SheetTrigger>
               <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
                   <SheetHeader className="p-4 border-b">
-                    {/* This title is for accessibility. The visual title is in CurrentOrderContent. */}
                     <SheetTitle className="sr-only">Current Order</SheetTitle>
                   </SheetHeader>
                   <CurrentOrderContent
@@ -980,6 +982,7 @@ export default function PosPage() {
                     handleSendToKitchen={handleSendToKitchen}
                     selectedTable={selectedTable}
                     selectedSeats={selectedSeats}
+                    handleNewOrder={handleNewOrder}
                   />
               </SheetContent>
             </Sheet>
@@ -1000,6 +1003,7 @@ export default function PosPage() {
             handleSendToKitchen={handleSendToKitchen}
             selectedTable={selectedTable}
             selectedSeats={selectedSeats}
+            handleNewOrder={handleNewOrder}
           />
       </aside>
       
