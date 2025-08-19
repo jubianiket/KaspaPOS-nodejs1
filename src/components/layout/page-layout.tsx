@@ -14,7 +14,7 @@ export function PageLayout({ title, description, actions, children }: PageLayout
     <div className="p-4 sm:p-6 h-full flex flex-col">
        <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
         <div className="flex items-center gap-4">
-          <SidebarTrigger className="lg:hidden" />
+          <SidebarTrigger />
           <div>
             <h1 className="text-3xl font-headline font-bold">{title}</h1>
             {description && <p className="text-muted-foreground">{description}</p>}
