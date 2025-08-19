@@ -122,9 +122,7 @@ export function TableCard({ tableNumber, orders, onViewOrder, onGenerateBill, on
                             <p className="text-sm font-medium">Rs.{order.total?.toFixed(2)}</p>
                             <div className="flex gap-2 mt-2">
                                <Button size="sm" variant="outline" className="w-full h-8" onClick={() => onViewOrder(order)}>View</Button>
-                               {order.status === 'ready' && (
-                                 <Button size="sm" className="w-full h-8" onClick={() => onGenerateBill(order)}>Bill</Button>
-                               )}
+                               <Button size="sm" className="w-full h-8" onClick={() => onGenerateBill(order)}>Bill</Button>
                             </div>
                         </div>
                       )

@@ -415,31 +415,34 @@ export default function PosPage() {
     setBillOrder(null);
   };
   
-  const proceedToGenerateBill = async (order: Order) => {
+  const proceedToGenerateBill = async (order: Order, finalize: boolean) => {
     if (order) {
-      try {
-        await updateOrderStatus(order.id, { status: 'completed' });
-        
-        setBillOrder({ ...order, status: 'completed' }); 
-        setIsBillVisible(true);
-        
-        if (currentOrder && currentOrder.id === order.id) {
-           handleClearOrder();
+        if (finalize) {
+            try {
+                await updateOrderStatus(order.id, { status: 'completed' });
+                setBillOrder({ ...order, status: 'completed' }); 
+                if (currentOrder && currentOrder.id === order.id) {
+                    handleClearOrder();
+                }
+            } catch (error) {
+                toast({ variant: "destructive", title: "Failed to Finalize Bill", description: "Could not update the order status. Please try again." });
+                return;
+            }
+        } else {
+             setBillOrder(order);
         }
-
+        
+        setIsBillVisible(true);
         if(isMobile) setIsOrderSheetOpen(false);
-      } catch (error) {
-         toast({ variant: "destructive", title: "Failed to Generate Bill", description: "Could not update the order status. Please try again." });
-      }
     }
   };
 
-  const handleGenerateBill = (orderToBill: Order) => {
-    setOrderToBill(orderToBill);
-    if (orderToBill.status !== 'ready') {
+  const handleGenerateBill = (order: Order) => {
+    setOrderToBill(order);
+    if (order.status !== 'ready') {
       setIsBillWarningOpen(true);
     } else {
-      proceedToGenerateBill(orderToBill);
+      proceedToGenerateBill(order, true);
     }
   }
 
@@ -603,7 +606,7 @@ export default function PosPage() {
               <p>Rs.{totalWithTax.toFixed(2)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder || isNewOrder}>Generate Bill</Button>
+              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder}>Generate Bill</Button>
               <Button size="lg" onClick={handleSendToKitchen}>
                 {isNewOrder ? 'Send to Kitchen' : 'Update Order'}
               </Button>
@@ -675,12 +678,12 @@ export default function PosPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Order Not Ready</AlertDialogTitle>
             <AlertDialogDescription>
-              This order has not been marked as 'Ready' by the kitchen. Are you sure you want to generate the bill now?
+              This order has not been marked as 'Ready' by the kitchen. Are you sure you want to generate the bill now? This will not finalize the order.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setOrderToBill(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => orderToBill && proceedToGenerateBill(orderToBill)}>
+            <AlertDialogAction onClick={() => orderToBill && proceedToGenerateBill(orderToBill, false)}>
               Continue
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -730,7 +733,7 @@ export default function PosPage() {
                                     <div>
                                         {order.type === 'dine-in' ? (
                                           <>
-                                            <p className="font-semibold">Table {order.table}</p>
+                                            <p className="font-semibold"># {order.table}</p>
                                             <p className="text-sm text-muted-foreground">Order #{order.orderNumber}</p>
                                           </>
                                         ) : (
@@ -802,7 +805,7 @@ export default function PosPage() {
                  {currentOrder?.type === 'dine-in' && (
                     <div className="flex items-center gap-2 text-sm">
                         <Users className="h-4 w-4 text-muted-foreground" />
-                        <span>Table {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
+                        <span># {selectedTable}, Seats: {selectedSeats.join(', ')}</span>
                     </div>
                 )}
                 <div className="flex flex-col sm:flex-row gap-4">
