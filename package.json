@@ -10,10 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "build:android": "yarn build && yarn android:sync",
-    "android:sync": "npx capacitor sync android",
-    "android:open": "npx capacitor open android"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.14.1",
