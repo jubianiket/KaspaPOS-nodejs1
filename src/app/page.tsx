@@ -923,6 +923,9 @@ export default function PosPage() {
                   </div>
               </SheetTrigger>
               <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>Current Order</SheetTitle>
+                  </SheetHeader>
                   <CurrentOrderContent />
               </SheetContent>
             </Sheet>
@@ -937,3 +940,6 @@ export default function PosPage() {
   );
 }
 
+
+
+    
