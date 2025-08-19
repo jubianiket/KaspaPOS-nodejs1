@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -38,6 +37,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { TableCard } from '@/components/pos/table-card';
 import { PageLayout } from '@/components/layout/page-layout';
@@ -84,6 +93,8 @@ export default function PosPage() {
   const [isOrderSheetOpen, setIsOrderSheetOpen] = React.useState(false);
   const [currentPage, setCurrentPage] = React.useState(1);
   const [portionSelectionItem, setPortionSelectionItem] = React.useState<GroupedMenuItem | null>(null);
+  const [isBillWarningOpen, setIsBillWarningOpen] = React.useState(false);
+  const [orderToBill, setOrderToBill] = React.useState<Order | null>(null);
 
 
   React.useEffect(() => {
@@ -346,7 +357,7 @@ export default function PosPage() {
       return;
     }
     
-    if (currentOrder.type === 'dine-in' && (!selectedTable || (guestCount && selectedSeats.length === 0) )) {
+    if (currentOrder.type === 'dine-in' && (!selectedTable || selectedSeats.length === 0 )) {
       toast({ variant: "destructive", title: "Missing Information", description: "Please select a table and seats for dine-in orders." });
       return;
     }
@@ -403,16 +414,16 @@ export default function PosPage() {
     setIsBillVisible(false);
     setBillOrder(null);
   };
-
-  const handleGenerateBill = async (orderToBill: Order) => {
-    if (orderToBill) {
+  
+  const proceedToGenerateBill = async (order: Order) => {
+    if (order) {
       try {
-        await updateOrderStatus(orderToBill.id, { status: 'completed' });
+        await updateOrderStatus(order.id, { status: 'completed' });
         
-        setBillOrder({ ...orderToBill, status: 'completed' }); 
+        setBillOrder({ ...order, status: 'completed' }); 
         setIsBillVisible(true);
         
-        if (currentOrder && currentOrder.id === orderToBill.id) {
+        if (currentOrder && currentOrder.id === order.id) {
            handleClearOrder();
         }
 
@@ -420,6 +431,15 @@ export default function PosPage() {
       } catch (error) {
          toast({ variant: "destructive", title: "Failed to Generate Bill", description: "Could not update the order status. Please try again." });
       }
+    }
+  };
+
+  const handleGenerateBill = (orderToBill: Order) => {
+    setOrderToBill(orderToBill);
+    if (orderToBill.status !== 'ready') {
+      setIsBillWarningOpen(true);
+    } else {
+      proceedToGenerateBill(orderToBill);
     }
   }
 
@@ -583,7 +603,7 @@ export default function PosPage() {
               <p>Rs.{totalWithTax.toFixed(2)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder || isNewOrder || currentOrder.status !== 'ready'}>Generate Bill</Button>
+              <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)} disabled={!currentOrder || isNewOrder}>Generate Bill</Button>
               <Button size="lg" onClick={handleSendToKitchen}>
                 {isNewOrder ? 'Send to Kitchen' : 'Update Order'}
               </Button>
@@ -649,6 +669,23 @@ export default function PosPage() {
             </DialogFooter>
         </DialogContent>
       </Dialog>
+       
+       <AlertDialog open={isBillWarningOpen} onOpenChange={setIsBillWarningOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Order Not Ready</AlertDialogTitle>
+            <AlertDialogDescription>
+              This order has not been marked as 'Ready' by the kitchen. Are you sure you want to generate the bill now?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setOrderToBill(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => orderToBill && proceedToGenerateBill(orderToBill)}>
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <main className="flex flex-col h-full">
          <PageLayout
@@ -661,9 +698,8 @@ export default function PosPage() {
                     <Tabs value={orderType} onValueChange={(v) => {
                     const newOrderType = v as 'table-view' | 'delivery' | 'active-orders';
                     setOrderType(newOrderType);
-                    if (newOrderType === 'delivery') {
-                        handleClearOrder();
-                    }
+                    handleClearOrder();
+                    
                     const url = new URL(window.location.href);
                     if (newOrderType === 'active-orders' || newOrderType === 'table-view') {
                         url.searchParams.set('tab', newOrderType);
@@ -725,7 +761,7 @@ export default function PosPage() {
             )}
 
              {orderType === 'table-view' && !isMenuVisible && (
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {sortedTables.map(({ number, orders }) => {
                     return (
                       <TableCard 
