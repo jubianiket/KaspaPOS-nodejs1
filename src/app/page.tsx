@@ -923,79 +923,7 @@ export default function PosPage() {
                   </div>
               </SheetTrigger>
               <SheetContent side="bottom" className="h-[90vh] p-0 flex flex-col">
-                  <SheetHeader className="p-0 border-b">
-                    <div className="p-4 flex justify-between items-center">
-                      <SheetTitle className="text-2xl font-headline font-bold">Current Order</SheetTitle>
-                       {currentOrder && (
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="sm" onClick={handleNewOrder}>New Order</Button>
-                          <Button variant="ghost" size="icon" onClick={handleClearOrder} aria-label="Clear Order">
-                            <X className="h-5 w-5"/>
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </SheetHeader>
-                  <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4">
-                      {!currentOrder || currentOrder.items.length === 0 ? (
-                        <div className="text-center text-muted-foreground h-full flex items-center justify-center">
-                          <p>No items in order.</p>
-                        </div>
-                      ) : (
-                        orderItems.map((item) => (
-                          <div key={`${item.name}-${item.portion}`} className="flex items-center gap-2 sm:gap-4">
-                            <div className="flex-1">
-                              <p className="font-semibold">{item.name} <span className="text-xs text-muted-foreground">({item.portion})</span></p>
-                              <p className="text-sm text-primary">Rs.{item.price ? item.price.toFixed(2) : 'N/A'}</p>
-                            </div>
-                            <div className="flex items-center gap-1 sm:gap-2">
-                              <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, item.quantity - 1)}><Minus className="h-4 w-4" /></Button>
-                              <span className="w-6 text-center">{item.quantity}</span>
-                               <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, item.quantity + 1)}><Plus className="h-4 w-4" /></Button>
-                            </div>
-                            <p className="font-bold w-14 sm:w-16 text-right">Rs.{((item.price || 0) * item.quantity).toFixed(2)}</p>
-                            <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive h-7 w-7" onClick={() => handleQuantityChange(item.name, item.portion, 0)}><Trash2 className="h-4 w-4" /></Button>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    
-                    {currentOrder && currentOrder.items.length > 0 && (
-                      <footer className="p-4 lg:p-6 border-t bg-card space-y-4">
-                         {!isNewOrder && (
-                          <div className="flex items-center justify-center font-semibold p-3 bg-blue-100 dark:bg-blue-900/50 rounded-md">
-                             <Badge className={`${statusColors[currentOrder.status]} text-white`}>
-                                Status: {currentOrder.status.charAt(0).toUpperCase() + currentOrder.status.slice(1)}
-                             </Badge>
-                          </div>
-                        )}
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <p>Subtotal</p>
-                            <p>Rs.{orderTotal.toFixed(2)}</p>
-                          </div>
-                          <div className="flex justify-between">
-                            <p>Tax (5%)</p>
-                            <p>Rs.{tax.toFixed(2)}</p>
-                          </div>
-                          <div className="flex justify-between">
-                            <p>Discount</p>
-                            <p>-Rs.0.00</p>
-                          </div>
-                        </div>
-                        <Separator />
-                        <div className="flex justify-between items-center text-xl font-bold font-headline">
-                          <p>Total</p>
-                          <p>Rs.{totalWithTax.toFixed(2)}</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button size="lg" variant="secondary" onClick={() => currentOrder && handleGenerateBill(currentOrder)}>Generate Bill</Button>
-                          <Button size="lg" onClick={handleSendToKitchen}>
-                            {isNewOrder ? 'Send to Kitchen' : 'Update Order'}
-                          </Button>
-                        </div>
-                      </footer>
-                    )}
+                  <CurrentOrderContent />
               </SheetContent>
             </Sheet>
           )}
@@ -1008,3 +936,4 @@ export default function PosPage() {
     </div>
   );
 }
+
